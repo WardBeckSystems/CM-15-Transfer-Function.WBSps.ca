@@ -1,0 +1,12 @@
+/*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/* CM-15 (CM-15.ts): the curves on clear glass, white ink (memory screens-clear-glass: user, 2026-12-08: "clear
+   translucent on the module", "the dots should be white"), the same in every theme */
+.tf-glass { display: block; width: 100%; height: auto; border-radius: 3px; background: rgba(255, 255, 255, 0.04); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14); }
+.tf-glass .tf-grid { stroke: rgba(255, 255, 255, 0.16); stroke-width: 0.5; }
+.tf-glass .tf-zero { stroke: rgba(255, 255, 255, 0.4); }
+.tf-glass .tf-db, .tf-glass .tf-hz { fill: rgba(255, 255, 255, 0.8); font: 700 7px 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+.tf-glass .tf-db { text-anchor: end; }
+.tf-glass .tf-hz { text-anchor: middle; }
+.tf-glass .tf-mag { fill: none; stroke: rgba(255, 255, 255, 0.95); stroke-width: 1.4; stroke-linejoin: round; }
+.tf-glass .tf-coh { fill: none; stroke: rgba(255, 255, 255, 0.35); stroke-width: 1; stroke-dasharray: 2 2; }
+.tf-glass .tf-ph circle { fill: #ff4834; }

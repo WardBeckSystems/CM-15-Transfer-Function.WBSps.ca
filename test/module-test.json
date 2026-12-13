@@ -1,0 +1,9 @@
+{
+  "views": [
+    {"view": "scanalyzers", "minModules": 1, "models": ["CM-15"]}
+  ],
+  "rust": {"crates": ["wbs-transfer-function"]},
+  "api": [
+    {"path": "/api/racks", "keys": ["modules", "racks"]}
+  ]
+}
