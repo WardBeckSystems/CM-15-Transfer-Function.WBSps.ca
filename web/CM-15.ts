@@ -25,7 +25,7 @@ import { dotName } from '../../src/views/xtm/lib/dot-name';
 /** The width of the panel (four modules) and its centre line, mm. Why: three curves need the room. */
 const W = 4 * 55.49, C = W / 2;
 /** The glass's drawing box (SVG units): the magnitude plot, the phase plot, the axis. */
-const VW = 440, VH = 200, X0 = 30, X1 = 432, MY0 = 6, MY1 = 112, PY0 = 120, PY1 = 178;
+const VW = 440, VH = 200, X0 = 30, X1 = 432, MY0 = 6, MY1 = 104, PY0 = 124, PY1 = 178;
 /** The points of the curves: 120, 1/12 octave apart, point 68 on 1 kHz (the DSP's `points`). */
 const POINTS = 120, P1K = 68;
 const hzOf = (i: number) => 1000 * 2 ** ((i - P1K) / 12);
@@ -40,23 +40,23 @@ const PANEL: Panel = {
   items: [
     { kind: 'html', key: 'delay', at: [C - 50, 187], w: 100 },
     { kind: 'html', key: 'coh', at: [C + 60, 187], w: 80 },
-    { kind: 'html', key: 'glass', at: [C, 135], w: 214 },
-    { kind: 'push', key: 'view', value: 0, label: 'TF (magnitude, coherence, phase)', at: [20, 66], d: 8, colour: 'white' },
-    { kind: 'text', at: [20, 59], s: 'TF', size: 2.2 },
-    { kind: 'push', key: 'view', value: 1, label: 'IR (the impulse response)', at: [34, 66], d: 8, colour: 'white' },
-    { kind: 'text', at: [34, 59], s: 'IR', size: 2.2 },
-    { kind: 'push', key: 'auto', label: 'AUTO (lit: the delay finder runs; out: the delay found is held)', at: [56, 66], d: 8, colour: 'white' },
-    { kind: 'text', at: [56, 59], s: 'AUTO', size: 2 },
-    { kind: 'knob', key: 'avg_s', label: 'AVG', at: [86, 64], d: 12, min: 0.5, max: 30, log: true, step: 0.5, unit: 's', ticks: 5, scale: [[0.5, '.5'], [3, '3'], [30, '30']] },
-    { kind: 'text', at: [86, 51], s: 'AVG s', size: 2 },
-    { kind: 'knob', key: 'ch', label: 'CH', at: [116, 64], d: 12, min: 1, max: 64, step: 1, unit: '', ticks: 4, scale: [[1, '1'], [32, '32'], [64, '64']] },
-    { kind: 'text', at: [116, 51], s: 'CH', size: 2 },
-    { kind: 'push', key: 'reset', label: 'RESET (the averages and the finder start again)', at: [146, 66], d: 8, colour: 'yellow' },
-    { kind: 'text', at: [146, 59], s: 'RESET', size: 2 },
-    { kind: 'led', label: 'RUN', at: [190, 72], colour: 'red', meter: 'lamp' },
-    { kind: 'wire', from: [190, 72], to: [190, 62] },
-    { kind: 'push', key: 'insert', label: 'RUN (lit: measuring; out: frozen)', at: [190, 62], d: 9, colour: 'red' },
-    { kind: 'text', at: [200, 58], s: 'RUN', size: 2.4 },
+    { kind: 'html', key: 'glass', at: [C, 126], w: 214 },
+    { kind: 'push', key: 'view', value: 0, label: 'TF (magnitude, coherence, phase)', at: [20, 60], d: 8, colour: 'white' },
+    { kind: 'text', at: [20, 53], s: 'TF', size: 2.2 },
+    { kind: 'push', key: 'view', value: 1, label: 'IR (the impulse response)', at: [34, 60], d: 8, colour: 'white' },
+    { kind: 'text', at: [34, 53], s: 'IR', size: 2.2 },
+    { kind: 'push', key: 'auto', label: 'AUTO (lit: the delay finder runs; out: the delay found is held)', at: [56, 60], d: 8, colour: 'white' },
+    { kind: 'text', at: [56, 53], s: 'AUTO', size: 2 },
+    { kind: 'knob', key: 'avg_s', label: 'AVG', at: [86, 58], d: 12, min: 0.5, max: 30, log: true, step: 0.5, unit: 's', ticks: 5, scale: [[0.5, '.5'], [3, '3'], [30, '30']] },
+    { kind: 'text', at: [86, 45], s: 'AVG s', size: 2 },
+    { kind: 'knob', key: 'ch', label: 'CH', at: [116, 58], d: 12, min: 1, max: 64, step: 1, unit: '', ticks: 4, scale: [[1, '1'], [32, '32'], [64, '64']] },
+    { kind: 'text', at: [116, 45], s: 'CH', size: 2 },
+    { kind: 'push', key: 'reset', label: 'RESET (the averages and the finder start again)', at: [146, 60], d: 8, colour: 'yellow' },
+    { kind: 'text', at: [146, 53], s: 'RESET', size: 2 },
+    { kind: 'led', label: 'RUN', at: [190, 64], colour: 'red', meter: 'lamp' },
+    { kind: 'wire', from: [190, 64], to: [190, 54] },
+    { kind: 'push', key: 'insert', label: 'RUN (lit: measuring; out: frozen)', at: [190, 54], d: 9, colour: 'red' },
+    { kind: 'text', at: [200, 50], s: 'RUN', size: 2.4 },
   ],
 };
 
