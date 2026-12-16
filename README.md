@@ -8,7 +8,7 @@ software only.
 
 From the DSP Modules Audit of 2026-12-13 (2026|59), item 2.14
 ([XTM.WBSps.ca#137](https://github.com/WardBeckSystems/XTM.WBSps.ca/issues/137)); it stands in the XTM's SCANALYZERS
-view, rack 3 (ANALYZERS ▸ SCANALYZERS), beside two CM-14 Real-time Analysers.
+view, bucket 3 (ANALYZERS ▸ SCANALYZERS), beside two CM-14 Real-time Analysers.
 
 ## Controls
 
@@ -41,7 +41,7 @@ Any programme works as the source where it has energy; pink noise or a sweep fro
 ## Layout
 
 - `rust/`: the DSP, crate `wbs-transfer-function` (its own workspace, rustfft). Ward-Beck-Plugin-Core's inserts take
-  it by git URL as the keyed insert `CM-15`; the Audio Tap runs it in its racks (`/api/racks`, id `CM-15`); the audio
+  it by git URL as the keyed insert `CM-15`; the Audio Tap runs it in its buckets (`/api/racks`, id `CM-15`); the audio
   passes through (`<source>.Analyzed`).
 - `web/CM-15.ts`, `web/tf.css`: the face, for the XTM's SCANALYZERS view (`src/views/scanalyzers-view.ts` in the XTM).
 - [TEST.md](TEST.md), [test/module-test.json](test/module-test.json): the tests.

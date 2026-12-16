@@ -27,13 +27,13 @@ node tools/module-test.mjs Transfer-Function.WBSps.ca
 ```
 
 It runs what [test/module-test.json](test/module-test.json) lists: links, the XTM opened headless on ANALYZERS ▸
-SCANALYZERS (the CM-15 in rack 3), and `/api/racks` when the Tap answers.
+SCANALYZERS (the CM-15 in bucket 3), and `/api/racks` when the Tap answers.
 
 ## By hand
 
-Start the Audio Tap and open the XTM, ANALYZERS ▸ SCANALYZERS, rack 3.
+Start the Audio Tap and open the XTM, ANALYZERS ▸ SCANALYZERS, bucket 3.
 
-1. Play pink noise from the Generators into a path (a DLY-1K and an EQ in the racks, or out to a loudspeaker and back
+1. Play pink noise from the Generators into a path (a DLY-1K and an EQ in the buckets, or out to a loudspeaker and back
    through a microphone).
 2. On the CM-15: RECEIVER = the path's output, KEY = the pink noise.
 3. The delay screen shows FINDING, then the delay in ms and metres; the coherence screen climbs towards 1.
