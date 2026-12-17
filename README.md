@@ -80,7 +80,7 @@ from 16 before the delay), `frames`. About 2.5 kB a poll.
 | CM-15 | key | any MXL flow (KEY); none: its own input | 1 … 64 | the rate of the flow |
 | CM-15 | out | `wbs-rack-cm-15`, named `<source>.Analyzed` | as the input | as the input |
 
-Control by a protocol: each line of [Parameters](#parameters) has the same path in NMOS IS-12, NMOS IS-07 (a tally), Ember+ and SMPTE ST 2138. By RPC, `racks/cm-15/avg_s` is `GetRacksCm15AvgS` and `SetRacksCm15AvgS`.
+Control by a protocol: each line of [Parameters](#parameters) has the same path in NMOS IS-12, NMOS IS-07 (a tally), Ember+ and SMPTE ST 2138. By RPC, `racks/cm-15/avg_s` is `GetRacksCm15AvgS` and `SetRacksCm15AvgS`; by OSC, the address `/racks/cm-15/avg_s`.
 <!-- /made:io -->
 
 ## API
