@@ -1,8 +1,8 @@
 {
   "views": [
-    {"view": "scanalyzers", "minModules": 1, "models": ["CM-15"]}
+    {"view": "scanalyzers", "tab": 3, "minModules": 1, "models": ["CM-15"]}
   ],
-  "rust": {"crates": ["wbs-transfer-function"]},
+  "rust": {"manifest": "modules/Transfer-Function.WBSps.ca/rust/Cargo.toml"},
   "api": [
     {"path": "/api/racks", "keys": ["modules", "racks"]}
   ]
