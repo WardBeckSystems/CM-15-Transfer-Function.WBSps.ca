@@ -1,5 +1,11 @@
 # CM-15 Transfer Function Analyser
 
+<!-- made:top -->
+| Module | What it does | Live module | Archive document | Core code |
+|---|---|---|---|---|
+| **CM-15 Transfer Function Analyser** | DELAY, LEVEL AND PHASE OF A PATH | [#scanalyzers-3](https://xtm.wbsps.ca/#scanalyzers-3) | new module | [wbs-transfer-function](https://github.com/WardBeckSystems/Transfer-Function.WBSps.ca/tree/main/rust/src) |
+<!-- /made:top -->
+
 A dual-channel FFT analyser for the Ward-Beck XTM and the Ward-Beck Audio Tap: what a path does to a signal, measured
 from the signal itself. **REFERENCE** (the KEY flow: what goes in) against **MEASUREMENT** (the flow its RECEIVER
 picks: what comes out). On a broadcast job it aligns delay towers and subs, checks a path end to end, times a remote:
@@ -13,6 +19,39 @@ needs no host and no Tap ([the example](rust/examples/use_it.rs)).
 From the DSP Modules Audit of 2026-12-13 (2026|59), item 2.14
 ([XTM.WBSps.ca#137](https://github.com/WardBeckSystems/XTM.WBSps.ca/issues/137)); it stands in the XTM's SCANALYZERS
 view, bucket 3 (ANALYZERS ▸ SCANALYZERS), beside two CM-14 Real-time Analysers.
+
+## Front
+
+<!-- made:front -->
+<img src="docs/front.png" alt="The front of the CM-15 Transfer Function Analyser" height="560">
+<!-- /made:front -->
+
+## In its bucket
+
+<!-- made:bucket -->
+<img src="docs/bucket.png" alt="The whole bucket: SCANALYZERS in the XTM" width="100%">
+<!-- /made:bucket -->
+
+## Its board
+
+<!-- made:board -->
+Hold the model number CM-15 for 0.6 s: the board opens.
+
+<img src="docs/pcb.png" alt="The board: IN, GUIDE, CIRCUIT, SETTINGS, OUT" width="100%">
+<!-- /made:board -->
+
+## How to use
+
+<!-- made:use -->
+Open the XTM at [#scanalyzers-3](https://xtm.wbsps.ca/#scanalyzers-3). The [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap) must run on the same computer.
+
+1. PUSH the bottom screw to open RECEIVER.
+2. PICK the path's output at RECEIVER.
+3. PICK the path's input at KEY.
+4. TURN AVG up for steady curves.
+5. PUSH TF or IR to pick the view.
+6. WATCH the delay. The curve shows the path.
+<!-- /made:use -->
 
 ## Controls
 
@@ -30,6 +69,197 @@ view, bucket 3 (ANALYZERS ▸ SCANALYZERS), beside two CM-14 Real-time Analysers
 Meters: `delay_ms`, `delay_samples` (null until found; negative: the measurement is ahead), `coh_mean`
 (100 Hz … 10 kHz), `mag` / `phase` / `coh` at 120 points 1/12 octave apart (point 68 = 1 kHz), `ir` (128 samples,
 from 16 before the delay), `frames`. About 2.5 kB a poll.
+
+## Ins and outs
+
+<!-- made:io -->
+| Module |  | Flow | Channels | Rate |
+|---|---|---|---|---|
+| CM-15 | in | any MXL flow (RECEIVER) | 1 … 64 | the rate of the flow |
+| CM-15 | key | any MXL flow (KEY); none: its own input | 1 … 64 | the rate of the flow |
+| CM-15 | out | `wbs-rack-cm-15`, named `<source>.Analyzed` | as the input | as the input |
+
+Control by a protocol: each line of [Parameters](#parameters) has the same path in NMOS IS-12, NMOS IS-07 (a tally), Ember+ and SMPTE ST 2138. By RPC, `racks/cm-15/avg_s` is `GetRacksCm15AvgS` and `SetRacksCm15AvgS`.
+<!-- /made:io -->
+
+## API
+
+<!-- made:api -->
+The Tap answers on `http://localhost:8467`. A second copy has the id `CM-15.2`, and so on.
+
+**`GET /api/racks`** gives each insert that runs: `{ "modules": […], "racks": { "<id>": { … } }, "max_channels": 64 }`. One entry of `racks`:
+
+```json
+{
+  "id": "CM-15",
+  "module": "CM-15",
+  "on": true,
+  "source": "wbs-flow-ref-tone",
+  "source_label": "Ward-Beck POD-33 Precision Tone Flow (Float32 5.1)",
+  "keyed": true,
+  "key": "",
+  "key_label": "",
+  "key_dbfs": [],
+  "key_db": 0,
+  "channels": 6,
+  "rate": 48000,
+  "settings": {
+    "insert": true,
+    "avg_s": 3,
+    "auto": true,
+    "ch": 1,
+    "view": 0,
+    "reset": false,
+    "pre_gain_db": 0,
+    "pre_drive": 0,
+    "…": "2 more keys"
+  },
+  "…": "7 more keys",
+  "in_dbfs": ["…"],
+  "out_dbfs": ["…"]
+}
+```
+
+**`POST /api/racks`** changes one module. The answer is its entry of `racks`.
+
+```sh
+curl -s localhost:8467/api/racks -d '{"id":"CM-15","source":"wbs-flow-ref-tone"}'   # the source
+curl -s localhost:8467/api/racks -d '{"id":"CM-15","settings":{"avg_s":3}}'
+curl -s localhost:8467/api/racks -d '{"id":"CM-15","on":false}'   # out: straight through
+```
+<!-- /made:api -->
+
+## Parameters
+
+<!-- made:params -->
+| Path | Label | Kind | Range | Unit | Step |  |
+|---|---|---|---|---|---|---|
+| `racks/cm-15/on` | CM-15 · IN | bool | true, false | – | – | get, set |
+| `racks/cm-15/insert` | CM-15 · INSERT | bool | true, false | – | – | get, set |
+| `racks/cm-15/avg_s` | CM-15 · AVG | number | 0.5 … 30 | s | 0.5 | get, set |
+| `racks/cm-15/auto` | CM-15 · AUTO | bool | true, false | – | – | get, set |
+| `racks/cm-15/ch` | CM-15 · CH | number | 1 … 64 | – | 1 | get, set |
+| `racks/cm-15/view` | CM-15 · VIEW (0 TF, 1 IR) | number | 0 … 1 | – | 1 | get, set |
+| `racks/cm-15/reset` | CM-15 · RESET | action | – | – | – | fire |
+| `racks/cm-15/pre_gain_db` | CM-15 · PRE GAIN | number | −20 … 40 | dB | 0.5 | get, set |
+| `racks/cm-15/pre_drive` | CM-15 · PRE DRIVE | number | 0 … 100 | % | 1 | get, set |
+| `racks/cm-15/out_drive` | CM-15 · OUT DRIVE | number | 0 … 100 | % | 1 | get, set |
+| `racks/cm-15/out_db` | CM-15 · OUT | number | −20 … 20 | dB | 0.5 | get, set |
+
+The same names, without `racks/<id>/`, are the keys of `settings` in `POST /api/racks` (`on` is beside them). A range that is not here is not stated by the registry; the DSP refuses a value that is out of its range and says why.
+
+All of them, with their values now: `GET /api/params`.
+<!-- /made:params -->
+
+## Hooks and handles
+
+<!-- made:hooks -->
+### DSP and engine
+
+Crate [`wbs-transfer-function`](https://github.com/WardBeckSystems/Transfer-Function.WBSps.ca/tree/main/rust/src). The code states no latency.
+
+| Public item | What it does |
+|---|---|
+| `const FRAME: usize = 16384` | The frame of the transfer function and its hop. |
+| `const POINTS: usize = 120` | The points of the curves: 120, 1/12 octave apart. |
+| `const POINT_1K: usize = 68` | The point of the curves at 1 kHz. |
+| `const IR_BEFORE: usize = 16` | The samples of the impulse response shown before the delay. |
+| `const IR_LEN: usize = 128` | The samples of the impulse response shown, in all. |
+| `const AVG_S: (f32, f32) = (0.5, 30.0)` | The range of AVG, s. |
+| `const CH: (f32, f32) = (1.0, 64.0)` | The range of CH, the channel of both flows. |
+| `fn points() -> Vec<f64>` | Gives the frequencies of the points (Hz). |
+| `struct CM15` | The CM-15 Transfer Function Analyser: RUN, AVG, AUTO, CH, VIEW (TF / IR), RESET. |
+| `fn new() -> CM15` (`CM15`) | Running, AVG 3 s, AUTO on, channel 1, the transfer function shown. |
+| `fn process(&mut self, sample_rate: u32, chans: &mut [&mut [f32]])` (`CM15`) | Analyses without a KEY: the measurement against itself (H = 1, no delay). |
+| `fn process_keyed(&mut self, sample_rate: u32, chans: &mut [&mut [f32]], key: &[&[f32]])` (`CM15`) | Analyses the MEASUREMENT (`chans`, the flow received) against the REFERENCE (`key`, the KEY flow); the audio is not changed. |
+| `fn keyed(&self) -> bool` (`CM15`) | The KEY is the REFERENCE. |
+| `fn delay_samples(&self) -> Option<f64>` (`CM15`) | The delay found, in samples (with its fraction; negative: the measurement is ahead). |
+| `fn at(&self, p: usize) -> (Option<f64>, Option<f64>, Option<f64>)` (`CM15`) | The magnitude (dB), phase (°) and coherence at point `p`. |
+| `fn impulse(&self) -> &[f64]` (`CM15`) | The impulse response shown (IR_BEFORE samples before the delay). |
+| `fn coherence(&self) -> Option<f64>` (`CM15`) | The mean coherence, 100 Hz … 10 kHz. |
+| `fn settings(&self) -> Value` (`CM15`) | The controls as JSON. |
+| `fn set(&mut self, c: &Map<String, Value>) -> Result<(), String>` (`CM15`) | Changes the controls named in `c`, each checked; nothing changes when one is wrong. |
+| `fn meters(&self) -> Value` (`CM15`) | The meters: RUN lamp, the delay (ms and samples, null until found), the mean coherence, and the curves at the 120 points (magnitude dB to 0.1, phase ° whole … |
+
+Insert id: `CM-15`, in the list `MODULES` of [`wbs-inserts`](https://github.com/WardBeckSystems/Ward-Beck-Plugin-Core/tree/main/inserts). Each one has the same hooks there (`Dsp`): `process`, `settings`, `set`, `meters`. Its meters: `lamp`, `found`, `delay_ms`, `delay_samples`, `coh_mean`, `frames`, `mag`, `phase`, `coh`, `ir`.
+
+### Face
+
+| Export | File | What it is |
+|---|---|---|
+| `cm15(id, rackBreak)` | [web/CM-15.ts](web/CM-15.ts) | Makes a CM-15 face with id `id`. |
+
+The bucket shell of the XTM (`src/modules/insert-rack.ts`) draws the panel and puts `data-ir-mod="<id>"` and `data-ir-key="<setting>"` on each control. The settings on this face: `view`, `auto`, `avg_s`, `ch`, `reset`, `insert`.
+
+`data-*` handles (the code looks for them): `data-c`.
+
+`data-*` marks (the face writes them; the XTM's shell or CSS reads them): `data-ir-cols`, `data-ir-screen`.
+<!-- /made:hooks -->
+
+## Build with it
+
+<!-- made:build -->
+In `Cargo.toml`:
+
+```toml
+[dependencies]
+wbs-transfer-function = { git = "https://github.com/WardBeckSystems/Transfer-Function.WBSps.ca" }
+```
+
+The example [rust/examples/use_it.rs](rust/examples/use_it.rs):
+
+```rust
+//! Measures a path that delays by 10 ms, with the CM-15. Run: cargo run --example use_it
+use wbs_transfer_function::{CM15, POINT_1K};
+
+fn main() {
+    let mut s = 1u32; // white noise as the source
+    let source: Vec<f32> = (0..240_000).map(|_| { s ^= s << 13; s ^= s >> 17; s ^= s << 5; (s as f32 / u32::MAX as f32 - 0.5) * 0.2 }).collect();
+    let mut path = [vec![0.0; 480], source[..source.len() - 480].to_vec()].concat(); // 480 samples late
+    let mut tf = CM15::new();
+    for (out, into) in path.chunks_mut(256).zip(source.chunks(256)) {
+        tf.process_keyed(48_000, &mut [out], &[into]); // MEASUREMENT, then the KEY: the REFERENCE
+    }
+    let (db, _phase, coherence) = tf.at(POINT_1K);
+    println!("delay {:.1} samples, 1 kHz {:.1} dB, coherence {:.2}", tf.delay_samples().unwrap(), db.unwrap(), coherence.unwrap());
+    assert!((tf.delay_samples().unwrap() - 480.0).abs() < 0.5);
+}
+```
+
+Build and test:
+
+```sh
+cargo test --manifest-path rust/Cargo.toml
+cargo run --manifest-path rust/Cargo.toml --example use_it
+
+# the face, in the XTM
+git clone --recurse-submodules https://github.com/WardBeckSystems/XTM.WBSps.ca && cd XTM.WBSps.ca
+npm install && npx vite
+```
+<!-- /made:build -->
+
+## Reuse it
+
+<!-- made:reuse -->
+- **As a crate**: `wbs-transfer-function` depends on no host. Add the Cargo line above to any Rust program.
+- **As an insert**: `CM-15` is an id of [`wbs-inserts`](https://github.com/WardBeckSystems/Ward-Beck-Plugin-Core/tree/main/inserts). The Audio Tap runs it on any flow (`/api/racks`), and the same DSP runs in a browser as WebAssembly ([`web-dsp`](https://github.com/WardBeckSystems/Ward-Beck-Plugin-Core/tree/main/web-dsp)).
+- **As a face**: the XTM mounts this repo as `Transfer-Function.WBSps.ca/`. The face imports the parts that it shares (the module shell, the dot screens) from the `src/` of the XTM, so it runs inside the XTM or a page with that folder. The XTM uses it so (`src/views/scanalyzers-view.ts`):
+
+  ```ts
+  import { cm15 } from '../../Transfer-Function.WBSps.ca/web/CM-15';
+  ```
+- **Licence**: Apache 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Keep the notices. Ward-Beck Systems is a trademark; the licence does not cover the name.
+<!-- /made:reuse -->
+
+## Test
+
+<!-- made:test -->
+The tests and the procedure by hand: [TEST.md](TEST.md). From the XTM's folder:
+
+```sh
+node tools/module-test.mjs Transfer-Function.WBSps.ca
+```
+<!-- /made:test -->
 
 ## How it works
 
