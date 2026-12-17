@@ -6,6 +6,10 @@ picks: what comes out). On a broadcast job it aligns delay towers and subs, chec
 the **delay**, the **magnitude**, the **phase**, the **coherence** and the **impulse response**. CM = Code Module,
 software only.
 
+To use it, pick the output of the path at RECEIVER and its input at KEY, then play sound through the path. The screen
+shows the delay in ms and in metres of air. To use it in a program of your own, take the crate `wbs-transfer-function`: it
+needs no host and no Tap ([the example](rust/examples/use_it.rs)).
+
 From the DSP Modules Audit of 2026-12-13 (2026|59), item 2.14
 ([XTM.WBSps.ca#137](https://github.com/WardBeckSystems/XTM.WBSps.ca/issues/137)); it stands in the XTM's SCANALYZERS
 view, bucket 3 (ANALYZERS ▸ SCANALYZERS), beside two CM-14 Real-time Analysers.
@@ -14,6 +18,8 @@ view, bucket 3 (ANALYZERS ▸ SCANALYZERS), beside two CM-14 Real-time Analysers
 
 | Control | Range         | What it does |
 |---------|---------------|--------------|
+| RECEIVER | any flow of the Tap | the MEASUREMENT: what comes out of the path; the bottom screw opens it |
+| KEY     | any flow of the Tap | the REFERENCE: what goes into the path, beside RECEIVER |
 | RUN     | on / off      | off: the readings freeze |
 | TF / IR | one of two    | the glass shows the transfer function (magnitude ±18 dB, coherence 0 … 1 dashed, phase ±180° red) or the impulse response |
 | AUTO    | on / off      | the delay finder runs; off: the delay found is held |

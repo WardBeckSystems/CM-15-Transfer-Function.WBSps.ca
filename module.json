@@ -1,0 +1,23 @@
+{
+  "modules": [
+    {
+      "model": "CM-15",
+      "name": "Transfer Function Analyser",
+      "does": "DELAY, LEVEL AND PHASE OF A PATH",
+      "view": "scanalyzers",
+      "archive": null,
+      "from": null,
+      "core": { "repo": "WardBeckSystems/Transfer-Function.WBSps.ca", "path": "rust/src", "crate": "wbs-transfer-function" },
+      "engine": { "plugin": "racks", "device": "CM-15.*" },
+      "io": { "in": "audio", "out": "audio" },
+      "guide": [
+        "PUSH the bottom screw to open RECEIVER.",
+        "PICK the path's output at RECEIVER.",
+        "PICK the path's input at KEY.",
+        "TURN AVG up for steady curves.",
+        "PUSH TF or IR to pick the view.",
+        "WATCH the delay. The curve shows the path."
+      ]
+    }
+  ]
+}

@@ -41,14 +41,17 @@ const FIND: usize = 32768;
 const RING: usize = 65536;
 /// The negative delays the finder looks at (the measurement ahead of the reference), samples.
 const MAX_AHEAD: usize = 1024;
-/// The points of the curves: 120, 1/12 octave apart, point 68 on 1 kHz.
+/// The points of the curves: 120, 1/12 octave apart.
 pub const POINTS: usize = 120;
+/// The point of the curves at 1 kHz.
 pub const POINT_1K: usize = 68;
-/// The impulse response shown: IR_BEFORE samples before the delay, IR_LEN in all.
+/// The samples of the impulse response shown before the delay.
 pub const IR_BEFORE: usize = 16;
+/// The samples of the impulse response shown, in all.
 pub const IR_LEN: usize = 128;
-/// The ranges of the controls. Why: `set` checks each against them, and the face draws them.
+/// The range of AVG, s. Why: `set` checks it, and the face draws it.
 pub const AVG_S: (f32, f32) = (0.5, 30.0);
+/// The range of CH, the channel of both flows.
 pub const CH: (f32, f32) = (1.0, 64.0);
 
 /// Gives the frequencies of the points (Hz). Why: the face draws its axis from the same law.
