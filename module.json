@@ -11,7 +11,8 @@
       "engine": { "plugin": "racks", "device": "CM-15.*" },
       "io": { "in": "audio", "out": "audio" },
       "guide": [
-        "PUSH the bottom screw. PICK the path's output.",
+        "PUSH the bottom screw.",
+        "PICK the path's output at RECEIVER.",
         "PICK the path's input at KEY, below it.",
         "PUSH the screw again to close it.",
         "TURN AVG up for steady curves.",

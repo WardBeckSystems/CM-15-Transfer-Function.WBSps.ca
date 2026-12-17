@@ -45,12 +45,13 @@ Hold the model number CM-15 for 0.6 s: the board opens.
 <!-- made:use -->
 Open the XTM at [#scanalyzers-3](https://xtm.wbsps.ca/#scanalyzers-3). The [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap) must run on the same computer.
 
-1. PUSH the bottom screw. PICK the path's output.
-2. PICK the path's input at KEY, below it.
-3. PUSH the screw again to close it.
-4. TURN AVG up for steady curves.
-5. PUSH TF or IR to pick the view.
-6. WATCH the delay. The curve shows the path.
+1. PUSH the bottom screw.
+2. PICK the path's output at RECEIVER.
+3. PICK the path's input at KEY, below it.
+4. PUSH the screw again to close it.
+5. TURN AVG up for steady curves.
+6. PUSH TF or IR to pick the view.
+7. WATCH the delay. The curve shows the path.
 <!-- /made:use -->
 
 ## Controls
