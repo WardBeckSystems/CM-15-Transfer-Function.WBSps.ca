@@ -17,7 +17,7 @@ DSP (`rust/`, its own workspace; in the Audio Tap it is `modules/Transfer-Functi
   alone: under 0.2, no delay), **run_reset_and_settings**.
 
 With the modules themselves: `cargo test -p wbs-inserts --test transfer` in Ward-Beck-Plugin-Core runs pink noise
-through the DLY-1K at 10 ms and the M462 with its MID at 1 kHz, +6 dB, into the CM-15 insert (KEY = the pink noise),
+through the M423K at 10 ms and the M462 with its MID at 1 kHz, +6 dB, into the CM-15 insert (KEY = the pink noise),
 and checks the same numbers. The golden file: `tests/golden/CM-15.json`.
 
 Face, from the XTM ([XTM.WBSps.ca](https://github.com/WardBeckSystems/XTM.WBSps.ca), where this repo is a submodule):
@@ -33,10 +33,10 @@ SCANALYZERS (the CM-15 in bucket 3), and `/api/racks` when the Tap answers.
 
 Start the Audio Tap and open the XTM, ANALYZERS ▸ SCANALYZERS, bucket 3.
 
-1. Play pink noise from the Generators into a path (a DLY-1K and an EQ in the buckets, or out to a loudspeaker and back
+1. Play pink noise from the Generators into a path (a M423K and an EQ in the buckets, or out to a loudspeaker and back
    through a microphone).
 2. On the CM-15: RECEIVER = the path's output, KEY = the pink noise.
 3. The delay screen shows FINDING, then the delay in ms and metres; the coherence screen climbs towards 1.
 4. TF: the EQ's curve in white, its phase in red dots, the coherence dashed. IR: one spike for a delay, a ring for an EQ.
-5. Move the DLY-1K: the delay follows within a second; the averages start again.
+5. Move the M423K: the delay follows within a second; the averages start again.
 6. RUN off: frozen. RESET: from the start.

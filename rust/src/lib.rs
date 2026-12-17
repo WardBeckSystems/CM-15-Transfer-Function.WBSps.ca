@@ -563,7 +563,7 @@ mod tests {
 
     /// The done-when of XTM.WBSps.ca#137 on a known path: pink noise through a 10 ms delay and a +6 dB bell at 1 kHz
     /// reads 10.00 ms and +6 ± 0.3 dB at 1 kHz, coherence > 0.95 (at 1 kHz and on average 100 Hz … 10 kHz). With the
-    /// Plugin-Core DLY-1K and M462 themselves: Ward-Beck-Plugin-Core inserts/tests/transfer.rs.
+    /// Plugin-Core M423K and M462 themselves: Ward-Beck-Plugin-Core inserts/tests/transfer.rs.
     #[test]
     fn ten_ms_and_a_6_db_bell_read_10_ms_and_6_db() {
         let src = pink(10.0, 11);
