@@ -11,9 +11,9 @@
       "engine": { "plugin": "racks", "device": "CM-15.*" },
       "io": { "in": "audio", "out": "audio" },
       "guide": [
-        "PUSH the bottom screw to open RECEIVER.",
-        "PICK the path's output at RECEIVER.",
-        "PICK the path's input at KEY.",
+        "PUSH the bottom screw. PICK the path's output.",
+        "PICK the path's input at KEY, below it.",
+        "PUSH the screw again to close it.",
         "TURN AVG up for steady curves.",
         "PUSH TF or IR to pick the view.",
         "WATCH the delay. The curve shows the path."
