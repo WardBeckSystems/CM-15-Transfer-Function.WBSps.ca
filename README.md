@@ -3,7 +3,7 @@
 <!-- made:top -->
 | Module | What it does | Live module | Archive document | Core code |
 |---|---|---|---|---|
-| **CM-15 Transfer Function Analyser** | DELAY, LEVEL AND PHASE OF A PATH | [#scanalyzers-3](https://xtm.wbsps.ca/#scanalyzers-3) | new module | [wbs-transfer-function](https://github.com/WardBeckSystems/Transfer-Function.WBSps.ca/tree/main/rust/src) |
+| **CM-15 Transfer Function Analyser** | DELAY, LEVEL AND PHASE OF A PATH | [#scanalyzers-3](https://xtm.wbsps.ca/#scanalyzers-3) | new module | [wbs-transfer-function](https://github.com/WardBeckSystems/CM-15-Transfer-Function.WBSps.ca/tree/main/rust/src) |
 <!-- /made:top -->
 
 A dual-channel FFT analyser for the Ward-Beck XTM and the Ward-Beck Audio Tap: what a path does to a signal, measured
@@ -156,7 +156,7 @@ All of them, with their values now: `GET /api/params`.
 <!-- made:hooks -->
 ### DSP and engine
 
-Crate [`wbs-transfer-function`](https://github.com/WardBeckSystems/Transfer-Function.WBSps.ca/tree/main/rust/src). The code states no latency.
+Crate [`wbs-transfer-function`](https://github.com/WardBeckSystems/CM-15-Transfer-Function.WBSps.ca/tree/main/rust/src). The code states no latency.
 
 | Public item | What it does |
 |---|---|
@@ -203,7 +203,7 @@ In `Cargo.toml`:
 
 ```toml
 [dependencies]
-wbs-transfer-function = { git = "https://github.com/WardBeckSystems/Transfer-Function.WBSps.ca" }
+wbs-transfer-function = { git = "https://github.com/WardBeckSystems/CM-15-Transfer-Function.WBSps.ca" }
 ```
 
 The example [rust/examples/use_it.rs](rust/examples/use_it.rs):
