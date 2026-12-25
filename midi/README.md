@@ -19,14 +19,16 @@ Profile `7D 00 00 13 01`. Resources: ResourceList, DeviceInfo, State.
 
 | Parameter | Kind |
 |---|---|
-| `racks/cm-15/auto` | bool |
-| `racks/cm-15/avg_s` | number |
-| `racks/cm-15/ch` | number |
-| `racks/cm-15/insert` | bool |
-| `racks/cm-15/on` | bool |
-| `racks/cm-15/out_db` | number |
-| `racks/cm-15/out_drive` | number |
-| `racks/cm-15/pre_drive` | number |
-| `racks/cm-15/pre_gain_db` | number |
-| `racks/cm-15/reset` | action |
-| `racks/cm-15/view` | number |
+| `racks/cm/auto` | bool |
+| `racks/cm/avg_s` | number |
+| `racks/cm/ch` | number |
+| `racks/cm/insert` | bool |
+| `racks/cm/on` | bool |
+| `racks/cm/out_db` | number |
+| `racks/cm/out_drive` | number |
+| `racks/cm/pre_drive` | number |
+| `racks/cm/pre_gain_db` | number |
+| `racks/cm/reset` | action |
+| `racks/cm/view` | number |
+
+A further copy of a rack module is `racks/<module>-<number>/...`, with the same parameters.

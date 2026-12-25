@@ -34,11 +34,11 @@
       ],
       "parameters": [
         {
-          "path": "racks/cm-15/auto",
+          "path": "racks/cm/auto",
           "kind": "bool"
         },
         {
-          "path": "racks/cm-15/avg_s",
+          "path": "racks/cm/avg_s",
           "kind": "number",
           "min": 0.5,
           "max": 30.0,
@@ -46,7 +46,7 @@
           "unit": "s"
         },
         {
-          "path": "racks/cm-15/ch",
+          "path": "racks/cm/ch",
           "kind": "number",
           "min": 1.0,
           "max": 64.0,
@@ -54,15 +54,15 @@
           "unit": ""
         },
         {
-          "path": "racks/cm-15/insert",
+          "path": "racks/cm/insert",
           "kind": "bool"
         },
         {
-          "path": "racks/cm-15/on",
+          "path": "racks/cm/on",
           "kind": "bool"
         },
         {
-          "path": "racks/cm-15/out_db",
+          "path": "racks/cm/out_db",
           "kind": "number",
           "min": -20.0,
           "max": 20.0,
@@ -70,7 +70,7 @@
           "unit": "dB"
         },
         {
-          "path": "racks/cm-15/out_drive",
+          "path": "racks/cm/out_drive",
           "kind": "number",
           "min": 0.0,
           "max": 100.0,
@@ -78,7 +78,7 @@
           "unit": "%"
         },
         {
-          "path": "racks/cm-15/pre_drive",
+          "path": "racks/cm/pre_drive",
           "kind": "number",
           "min": 0.0,
           "max": 100.0,
@@ -86,7 +86,7 @@
           "unit": "%"
         },
         {
-          "path": "racks/cm-15/pre_gain_db",
+          "path": "racks/cm/pre_gain_db",
           "kind": "number",
           "min": -20.0,
           "max": 40.0,
@@ -94,11 +94,11 @@
           "unit": "dB"
         },
         {
-          "path": "racks/cm-15/reset",
+          "path": "racks/cm/reset",
           "kind": "action"
         },
         {
-          "path": "racks/cm-15/view",
+          "path": "racks/cm/view",
           "kind": "number",
           "min": 0.0,
           "max": 1.0,
