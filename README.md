@@ -163,24 +163,24 @@ Crate [`wbs-transfer-function`](https://github.com/WardBeckSystems/CM-15-Transfe
 |---|---|
 | `const FRAME: usize = 16384` | The frame of the transfer function and its hop. |
 | `const POINTS: usize = 120` | The points of the curves: 120, 1/12 octave apart. |
-| `const POINT_1K: usize = 68` | The point of the curves at 1 kHz. |
-| `const IR_BEFORE: usize = 16` | The samples of the impulse response shown before the delay. |
-| `const IR_LEN: usize = 128` | The samples of the impulse response shown, in all. |
-| `const AVG_S: (f32, f32) = (0.5, 30.0)` | The range of AVG, s. |
-| `const CH: (f32, f32) = (1.0, 64.0)` | The range of CH, the channel of both flows. |
-| `fn points() -> Vec<f64>` | Gives the frequencies of the points (Hz). |
-| `struct CM15` | The CM-15 Transfer Function Analyser: RUN, AVG, AUTO, CH, VIEW (TF / IR), RESET. |
-| `fn new() -> CM15` (`CM15`) | Running, AVG 3 s, AUTO on, channel 1, the transfer function shown. |
-| `fn process(&mut self, sample_rate: u32, chans: &mut [&mut [f32]])` (`CM15`) | Analyses without a KEY: the measurement against itself (H = 1, no delay). |
-| `fn process_keyed(&mut self, sample_rate: u32, chans: &mut [&mut [f32]], key: &[&[f32]])` (`CM15`) | Analyses the MEASUREMENT (`chans`, the flow received) against the REFERENCE (`key`, the KEY flow); the audio is not changed. |
+| `const POINT_1_KILOHERTZ: usize = 68` | The point of the curves at 1 kilohertz. |
+| `const IMPULSE_RESPONSE_BEFORE: usize = 16` | The samples of the impulse response shown before the delay. |
+| `const IMPULSE_RESPONSE_LENGTH: usize = 128` | The samples of the impulse response shown, in all. |
+| `const AVERAGE_SECONDS_RANGE: (f32, f32) = (0.5, 30.0)` | The range of `AVG`, the averaging time in seconds. |
+| `const CHANNEL_RANGE: (f32, f32) = (1.0, 64.0)` | The range of `CH`, the channel of both flows. |
+| `fn points() -> Vec<f64>` | Gives the frequencies of the points (hertz). |
+| `struct CM15` | The CM-15 Transfer Function Analyser: RUN, `AVG`, AUTO, `CH`, VIEW (transfer function / impulse response), RESET. |
+| `fn new() -> CM15` (`CM15`) | Running, `AVG` 3 seconds, AUTO on, channel 1, the transfer function shown. |
+| `fn process(&mut self, sample_rate: u32, channels: &mut [&mut [f32]])` (`CM15`) | Analyses without a KEY: the measurement against itself (H = 1, no delay). |
+| `fn process_keyed(&mut self, sample_rate: u32, channels: &mut [&mut [f32]], key: &[&[f32]])` (`CM15`) | Analyses the MEASUREMENT (`channels`, the flow received) against the REFERENCE (`key`, the KEY flow); the audio is not changed. |
 | `fn keyed(&self) -> bool` (`CM15`) | The KEY is the REFERENCE. |
 | `fn delay_samples(&self) -> Option<f64>` (`CM15`) | The delay found, in samples (with its fraction; negative: the measurement is ahead). |
-| `fn at(&self, p: usize) -> (Option<f64>, Option<f64>, Option<f64>)` (`CM15`) | The magnitude (dB), phase (°) and coherence at point `p`. |
-| `fn impulse(&self) -> &[f64]` (`CM15`) | The impulse response shown (IR_BEFORE samples before the delay). |
-| `fn coherence(&self) -> Option<f64>` (`CM15`) | The mean coherence, 100 Hz … 10 kHz. |
-| `fn settings(&self) -> Value` (`CM15`) | The controls as JSON. |
-| `fn set(&mut self, c: &Map<String, Value>) -> Result<(), String>` (`CM15`) | Changes the controls named in `c`, each checked; nothing changes when one is wrong. |
-| `fn meters(&self) -> Value` (`CM15`) | The meters: RUN lamp, the delay (ms and samples, null until found), the mean coherence, and the curves at the 120 points (magnitude dB to 0.1, phase ° whole … |
+| `fn at(&self, point_index: usize) -> (Option<f64>, Option<f64>, Option<f64>)` (`CM15`) | The magnitude (decibels), phase (degrees) and coherence at point `point_index`. |
+| `fn impulse(&self) -> &[f64]` (`CM15`) | The impulse response shown (`IMPULSE_RESPONSE_BEFORE` samples before the delay). |
+| `fn coherence(&self) -> Option<f64>` (`CM15`) | The mean coherence, 100 hertz … 10 kilohertz. |
+| `fn settings(&self) -> Value` (`CM15`) | The controls as JSON (JavaScript Object Notation). |
+| `fn set(&mut self, controls: &Map<String, Value>) -> Result<(), String>` (`CM15`) | Changes the controls named in `controls`, each checked; nothing changes when one is wrong. |
+| `fn meters(&self) -> Value` (`CM15`) | The meters: RUN lamp, the delay (milliseconds and samples, null until found), the mean coherence, and the curves at the 120 points (magnitude in decibels to … |
 
 Insert id: `CM-15`, in the list `MODULES` of [`wbs-inserts`](https://github.com/WardBeckSystems/Ward-Beck-Plugin-Core/tree/main/inserts). Each one has the same hooks there (`Dsp`): `process`, `settings`, `set`, `meters`. Its meters: `lamp`, `found`, `delay_ms`, `delay_samples`, `coh_mean`, `frames`, `mag`, `phase`, `coh`, `ir`.
 
@@ -210,20 +210,20 @@ wbs-transfer-function = { git = "https://github.com/WardBeckSystems/CM-15-Transf
 The example [rust/examples/use_it.rs](rust/examples/use_it.rs):
 
 ```rust
-//! Measures a path that delays by 10 ms, with the CM-15. Run: cargo run --example use_it
-use wbs_transfer_function::{CM15, POINT_1K};
+//! Measures a path that delays by 10 milliseconds, with the CM-15. Run: cargo run --example use_it
+use wbs_transfer_function::{CM15, POINT_1_KILOHERTZ};
 
 fn main() {
-    let mut s = 1u32; // white noise as the source
-    let source: Vec<f32> = (0..240_000).map(|_| { s ^= s << 13; s ^= s >> 17; s ^= s << 5; (s as f32 / u32::MAX as f32 - 0.5) * 0.2 }).collect();
+    let mut noise_state = 1u32; // white noise as the source
+    let source: Vec<f32> = (0..240_000).map(|_| { noise_state ^= noise_state << 13; noise_state ^= noise_state >> 17; noise_state ^= noise_state << 5; (noise_state as f32 / u32::MAX as f32 - 0.5) * 0.2 }).collect();
     let mut path = [vec![0.0; 480], source[..source.len() - 480].to_vec()].concat(); // 480 samples late
-    let mut tf = CM15::new();
+    let mut analyser = CM15::new();
     for (out, into) in path.chunks_mut(256).zip(source.chunks(256)) {
-        tf.process_keyed(48_000, &mut [out], &[into]); // MEASUREMENT, then the KEY: the REFERENCE
+        analyser.process_keyed(48_000, &mut [out], &[into]); // MEASUREMENT, then the KEY: the REFERENCE
     }
-    let (db, _phase, coherence) = tf.at(POINT_1K);
-    println!("delay {:.1} samples, 1 kHz {:.1} dB, coherence {:.2}", tf.delay_samples().unwrap(), db.unwrap(), coherence.unwrap());
-    assert!((tf.delay_samples().unwrap() - 480.0).abs() < 0.5);
+    let (decibels, _phase, coherence) = analyser.at(POINT_1_KILOHERTZ);
+    println!("delay {:.1} samples, 1 kHz {:.1} dB, coherence {:.2}", analyser.delay_samples().unwrap(), decibels.unwrap(), coherence.unwrap());
+    assert!((analyser.delay_samples().unwrap() - 480.0).abs() < 0.5);
 }
 ```
 
@@ -282,6 +282,37 @@ Any programme works as the source where it has energy; pink noise or a sweep fro
   passes through (`<source>.Analyzed`).
 - `web/CM-15.ts`, `web/tf.css`: the face, for the XTM's SCANALYZERS view (`src/views/scanalyzers-view.ts` in the XTM).
 - [TEST.md](TEST.md), [test/module-test.json](test/module-test.json): the tests.
+
+## MIDI 2.0
+
+The files [midi/README.md](midi/README.md) and [midi/profile.json](midi/profile.json) give the MIDI (Musical Instrument Digital Interface) 2.0 profile. The status is draft. The manufacturer identifier 7D is for development only. A tool writes these files. Do not edit them.
+
+The Audio Tap makes no MIDI 2.0 device for an insert, and the CM-15 is an insert. The profile files list the parameters of
+all inserts, not only of the CM-15. To control the CM-15, use `POST /api/racks`.
+
+## Install and deploy
+
+The face is part of the XTM. The DSP (Digital Signal Processing) crate `wbs-transfer-function` is part of the Audio Tap.
+
+1. [Install the Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap#-quick-start). The release contains the insert.
+2. Open the XTM.
+
+To use a change of the source, do these steps:
+
+1. The Audio Tap gets `wbs-transfer-function` through `wbs-inserts` of Ward-Beck-Plugin-Core. In a WBSps.ca checkout,
+   `.cargo/config.toml` makes Cargo use the local clone. In other places, run `cargo update -p wbs-transfer-function` in the
+   Audio Tap.
+2. In the Audio Tap, run `linux/run.sh` to build and start it. Run `linux/install.sh` to install it as a service.
+3. Put the commit of this repository in the `Transfer-Function.WBSps.ca` submodule of the XTM. Then build the XTM:
+
+```sh
+git clone --recurse-submodules https://github.com/WardBeckSystems/XTM.WBSps.ca && cd XTM.WBSps.ca
+npm ci
+npm run dev      # a development page on this computer
+npm run build    # the site, in dist/
+```
+
+To publish the site, the maintainer runs `./deploy.sh` in the XTM. It needs the server credentials.
 
 ## Licence
 
