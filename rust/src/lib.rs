@@ -32,6 +32,16 @@ use serde_json::{json, Map, Value};
 use std::f64::consts::PI;
 use std::sync::Arc;
 
+mod averages;
+mod delay_finder;
+mod readings;
+mod sample_rings;
+
+use averages::Averages;
+use delay_finder::DelayFinder;
+use readings::Readings;
+use sample_rings::SampleRings;
+
 /// The frame of the transfer function and its hop. Why: 2.9 hertz bins resolve a sub's response at 48 kilohertz.
 pub const FRAME: usize = 16384;
 const HOP: usize = FRAME / 2;
@@ -67,6 +77,11 @@ struct Plan {
     finder_inverse: Arc<dyn Fft<f64>>,
     window: Vec<f64>,
     scratch: Vec<Complex64>,
+    // the work buffers: overwritten by each frame and each find
+    reference_spectrum: Vec<Complex64>,
+    measurement_spectrum: Vec<Complex64>,
+    finder_reference: Vec<Complex64>,
+    finder_measurement: Vec<Complex64>,
 }
 
 impl Plan {
@@ -80,7 +95,18 @@ impl Plan {
             .max()
             .unwrap_or(0);
         let window = (0..FRAME).map(|sample_index| 0.5 - 0.5 * (2.0 * PI * sample_index as f64 / FRAME as f64).cos()).collect();
-        Plan { frame_forward, frame_inverse, finder_forward, finder_inverse, window, scratch: vec![Complex64::default(); scratch_length] }
+        Plan {
+            frame_forward,
+            frame_inverse,
+            finder_forward,
+            finder_inverse,
+            window,
+            scratch: vec![Complex64::default(); scratch_length],
+            reference_spectrum: vec![Complex64::default(); FRAME],
+            measurement_spectrum: vec![Complex64::default(); FRAME],
+            finder_reference: vec![Complex64::default(); 2 * FIND],
+            finder_measurement: vec![Complex64::default(); 2 * FIND],
+        }
     }
 }
 
@@ -93,34 +119,10 @@ pub struct CM15 {
     view: u8,
     rate: u32,
     plan: Option<Plan>,
-    reference_ring: Vec<f64>,
-    measurement_ring: Vec<f64>,
-    at: usize,
-    filled: usize,
-    since_hop: usize,
-    since_find: usize,
-    // the averages
-    reference_power: Vec<f64>,
-    measurement_power: Vec<f64>,
-    cross_spectrum: Vec<Complex64>,
-    frames: u64,
-    finder_cross_spectrum: Vec<Complex64>,
-    finds: u64,
-    // the delay: whole samples (the reference is delayed by this) and the rest
-    delay: usize,
-    delay_fraction: f64,
-    signed: f64,
-    found: bool,
-    // the readings
-    magnitude: Vec<Option<f64>>,
-    phase: Vec<Option<f64>>,
-    coherence_at_points: Vec<Option<f64>>,
-    impulse_response: Vec<f64>,
-    coherence_mean: Option<f64>,
-    reference_spectrum: Vec<Complex64>,
-    measurement_spectrum: Vec<Complex64>,
-    finder_reference: Vec<Complex64>,
-    finder_measurement: Vec<Complex64>,
+    rings: SampleRings,
+    averages: Averages,
+    finder: DelayFinder,
+    readings: Readings,
 }
 
 impl Default for CM15 {
@@ -140,31 +142,10 @@ impl CM15 {
             view: 0,
             rate: 0,
             plan: None,
-            reference_ring: Vec::new(),
-            measurement_ring: Vec::new(),
-            at: 0,
-            filled: 0,
-            since_hop: 0,
-            since_find: 0,
-            reference_power: Vec::new(),
-            measurement_power: Vec::new(),
-            cross_spectrum: Vec::new(),
-            frames: 0,
-            finder_cross_spectrum: Vec::new(),
-            finds: 0,
-            delay: 0,
-            delay_fraction: 0.0,
-            signed: 0.0,
-            found: false,
-            magnitude: vec![None; POINTS],
-            phase: vec![None; POINTS],
-            coherence_at_points: vec![None; POINTS],
-            impulse_response: vec![0.0; IMPULSE_RESPONSE_LENGTH],
-            coherence_mean: None,
-            reference_spectrum: Vec::new(),
-            measurement_spectrum: Vec::new(),
-            finder_reference: Vec::new(),
-            finder_measurement: Vec::new(),
+            rings: SampleRings::default(),
+            averages: Averages::default(),
+            finder: DelayFinder::default(),
+            readings: Readings::new(),
         }
     }
 
@@ -175,47 +156,23 @@ impl CM15 {
         }
         self.rate = rate;
         self.plan = Some(Plan::new());
-        self.reference_ring = vec![0.0; RING];
-        self.measurement_ring = vec![0.0; RING];
-        self.reference_spectrum = vec![Complex64::default(); FRAME];
-        self.measurement_spectrum = vec![Complex64::default(); FRAME];
-        self.finder_reference = vec![Complex64::default(); 2 * FIND];
-        self.finder_measurement = vec![Complex64::default(); 2 * FIND];
-        self.reference_power = vec![0.0; FRAME / 2 + 1];
-        self.measurement_power = vec![0.0; FRAME / 2 + 1];
-        self.cross_spectrum = vec![Complex64::default(); FRAME / 2 + 1];
-        self.finder_cross_spectrum = vec![Complex64::default(); 2 * FIND];
+        self.rings = SampleRings::allocated();
+        self.averages = Averages::allocated();
+        self.finder = DelayFinder::allocated();
         self.restart();
     }
 
     /// Starts everything again: the rings, the averages, the finder, the readings. Why: RESET, a new rate.
     fn restart(&mut self) {
-        self.at = 0;
-        self.filled = 0;
-        self.since_hop = 0;
-        self.since_find = 0;
-        self.reference_ring.iter_mut().for_each(|sample| *sample = 0.0);
-        self.measurement_ring.iter_mut().for_each(|sample| *sample = 0.0);
-        self.finder_cross_spectrum.iter_mut().for_each(|bin| *bin = Complex64::default());
-        self.finds = 0;
-        self.delay = 0;
-        self.delay_fraction = 0.0;
-        self.signed = 0.0;
-        self.found = false;
+        self.rings.restart();
+        self.finder.restart();
         self.clear_averages();
     }
 
-    /// Starts the averages again. Why: a new delay makes the old frames wrong.
+    /// Starts the averages again and empties the readings. Why: a new delay makes the old frames wrong.
     fn clear_averages(&mut self) {
-        self.reference_power.iter_mut().for_each(|bin| *bin = 0.0);
-        self.measurement_power.iter_mut().for_each(|bin| *bin = 0.0);
-        self.cross_spectrum.iter_mut().for_each(|bin| *bin = Complex64::default());
-        self.frames = 0;
-        self.magnitude.iter_mut().for_each(|reading| *reading = None);
-        self.phase.iter_mut().for_each(|reading| *reading = None);
-        self.coherence_at_points.iter_mut().for_each(|reading| *reading = None);
-        self.impulse_response.iter_mut().for_each(|sample| *sample = 0.0);
-        self.coherence_mean = None;
+        self.averages.clear();
+        self.readings.clear();
     }
 
     /// Analyses without a KEY: the measurement against itself (H = 1, no delay). Why: the insert's plain call.
@@ -254,186 +211,60 @@ impl CM15 {
         self.shape(sample_rate);
         let sample_count = reference.len().min(measurement.len());
         for sample_index in 0..sample_count {
-            self.reference_ring[self.at] = reference[sample_index] as f64;
-            self.measurement_ring[self.at] = measurement[sample_index] as f64;
-            self.at = (self.at + 1) & (RING - 1);
-            self.filled = (self.filled + 1).min(RING);
-            self.since_hop += 1;
-            self.since_find += 1;
-            if self.auto && self.since_find >= FIND && self.filled >= FIND {
-                self.since_find = 0;
+            self.rings.push(reference[sample_index] as f64, measurement[sample_index] as f64);
+            if self.auto && self.rings.since_find >= FIND && self.rings.filled >= FIND {
+                self.rings.since_find = 0;
                 self.find();
             }
-            if self.since_hop >= HOP {
-                self.since_hop = 0;
-                if self.filled >= FRAME + self.delay {
+            if self.rings.since_hop >= HOP {
+                self.rings.since_hop = 0;
+                if self.rings.filled >= FRAME + self.finder.delay {
                     self.frame();
                 }
             }
         }
     }
 
-    /// Gives the ring sample `back` samples before the newest. Why: both rings are read by age.
-    #[inline]
-    fn age(&self, ring: &[f64], back: usize) -> f64 {
-        ring[(self.at + RING - 1 - back) & (RING - 1)]
-    }
-
-    /// The delay finder: generalised cross-correlation with phase transform over the last FIND samples of each,
-    /// averaged over the runs.
+    /// Runs the delay finder; a new delay starts the averages again.
     fn find(&mut self) {
-        let mut plan = self.plan.take().expect("planned");
-        for bin in 0..2 * FIND {
-            let (reference, measurement) = if bin < FIND {
-                (self.age(&self.reference_ring, FIND - 1 - bin), self.age(&self.measurement_ring, FIND - 1 - bin))
-            } else {
-                (0.0, 0.0)
-            };
-            self.finder_reference[bin] = Complex64::new(reference, 0.0);
-            self.finder_measurement[bin] = Complex64::new(measurement, 0.0);
+        let plan = self.plan.as_mut().expect("planned");
+        if self.finder.find(&self.rings, plan) {
+            self.clear_averages();
         }
-        plan.finder_forward.process_with_scratch(&mut self.finder_reference, &mut plan.scratch);
-        plan.finder_forward.process_with_scratch(&mut self.finder_measurement, &mut plan.scratch);
-        let weight = if self.finds == 0 { 1.0 } else { 0.5 };
-        self.finds += 1;
-        let mut top = 0f64;
-        for bin in 0..2 * FIND {
-            let cross = self.finder_reference[bin].conj() * self.finder_measurement[bin];
-            let old = self.finder_cross_spectrum[bin];
-            self.finder_cross_spectrum[bin] = old + (cross - old) * weight;
-            top = top.max(self.finder_cross_spectrum[bin].norm());
-        }
-        if top <= 1e-20 {
-            plan_back(self, plan);
-            return;
-        }
-        for bin in 0..2 * FIND {
-            let cross = self.finder_cross_spectrum[bin];
-            let size = cross.norm();
-            // phase transform; a bin with nothing in it counts nothing
-            self.finder_reference[bin] = if size > top * 1e-9 { cross / size } else { Complex64::default() };
-        }
-        plan.finder_inverse.process_with_scratch(&mut self.finder_reference, &mut plan.scratch);
-        // the size of the correlation (a path that turns the polarity peaks negative)
-        let correlation = |lag: isize| -> f64 { self.finder_reference[((lag + 2 * FIND as isize) as usize) % (2 * FIND)].re.abs() };
-        let (mut best, mut best_lag) = (f64::MIN, 0isize);
-        for lag in -(MOST_AHEAD as isize)..(FIND as isize / 2) {
-            let value = correlation(lag);
-            if value > best {
-                best = value;
-                best_lag = lag;
-            }
-        }
-        // significant: well above the correlation's spread
-        let root_mean_square = ((0..2 * FIND).map(|bin| self.finder_reference[bin].re.powi(2)).sum::<f64>() / (2 * FIND) as f64).sqrt();
-        if best > 8.0 * root_mean_square {
-            let (before, peak, after) = (correlation(best_lag - 1), best, correlation(best_lag + 1));
-            let curvature = before - 2.0 * peak + after;
-            let offset = if curvature.abs() > 1e-30 { (0.5 * (before - after) / curvature).clamp(-0.5, 0.5) } else { 0.0 };
-            let whole = best_lag.max(0) as usize;
-            if whole != self.delay || !self.found {
-                self.delay = whole;
-                self.clear_averages();
-            }
-            self.signed = best_lag as f64 + offset;
-            self.delay_fraction = self.signed - whole as f64;
-            self.found = true;
-        }
-        plan_back(self, plan);
     }
 
     /// One frame: both windowed, FFT, the averages, then the readings.
     fn frame(&mut self) {
-        let mut plan = self.plan.take().expect("planned");
+        let plan = self.plan.as_mut().expect("planned");
         for bin in 0..FRAME {
             let back = FRAME - 1 - bin;
-            self.reference_spectrum[bin] = Complex64::new(self.age(&self.reference_ring, back + self.delay) * plan.window[bin], 0.0);
-            self.measurement_spectrum[bin] = Complex64::new(self.age(&self.measurement_ring, back) * plan.window[bin], 0.0);
+            plan.reference_spectrum[bin] = Complex64::new(self.rings.reference(back + self.finder.delay) * plan.window[bin], 0.0);
+            plan.measurement_spectrum[bin] = Complex64::new(self.rings.measurement(back) * plan.window[bin], 0.0);
         }
-        plan.frame_forward.process_with_scratch(&mut self.reference_spectrum, &mut plan.scratch);
-        plan.frame_forward.process_with_scratch(&mut self.measurement_spectrum, &mut plan.scratch);
-        let alpha = (1.0 - (-(HOP as f64) / (self.average_seconds as f64 * self.rate as f64)).exp()).max(1.0 / (self.frames + 1) as f64);
-        self.frames += 1;
-        for bin in 0..=FRAME / 2 {
-            let (reference, measurement) = (self.reference_spectrum[bin], self.measurement_spectrum[bin]);
-            self.reference_power[bin] += alpha * (reference.norm_sqr() - self.reference_power[bin]);
-            self.measurement_power[bin] += alpha * (measurement.norm_sqr() - self.measurement_power[bin]);
-            let old = self.cross_spectrum[bin];
-            self.cross_spectrum[bin] = old + (reference.conj() * measurement - old) * alpha;
-        }
-        self.readings(&mut plan);
-        plan_back(self, plan);
-    }
-
-    /// The readings from the averages: the curves at the points, the mean coherence, the impulse response.
-    fn readings(&mut self, plan: &mut Plan) {
-        let bin_width = self.rate as f64 / FRAME as f64;
-        let top = self.reference_power.iter().cloned().fold(0.0, f64::max);
-        let (mut coherence_sum, mut coherence_count) = (0.0, 0);
-        // the fraction of a sample left of the delay, out of the phase
-        let turn = |bin: usize, fraction: f64| Complex64::from_polar(1.0, 2.0 * PI * bin as f64 * fraction / FRAME as f64);
-        for (point_index, frequency) in points().into_iter().enumerate() {
-            let (low, high) = (frequency * 2f64.powf(-1.0 / 24.0) / bin_width, frequency * 2f64.powf(1.0 / 24.0) / bin_width);
-            let (mut first_bin, mut last_bin) = (low.ceil() as usize, (high.floor() as usize).min(FRAME / 2));
-            if first_bin > last_bin {
-                first_bin = ((frequency / bin_width).round() as usize).min(FRAME / 2);
-                last_bin = first_bin;
-            }
-            let (mut reference_sum, mut measurement_sum, mut cross_sum) = (0.0, 0.0, Complex64::default());
-            for bin in first_bin..=last_bin {
-                reference_sum += self.reference_power[bin];
-                measurement_sum += self.measurement_power[bin];
-                cross_sum += self.cross_spectrum[bin] * turn(bin, self.delay_fraction);
-            }
-            if reference_sum <= top * 1e-12 || top <= 0.0 || frequency > self.rate as f64 / 2.0 {
-                self.magnitude[point_index] = None;
-                self.phase[point_index] = None;
-                self.coherence_at_points[point_index] = None;
-                continue;
-            }
-            let transfer = cross_sum / reference_sum;
-            self.magnitude[point_index] = Some(20.0 * transfer.norm().max(1e-12).log10());
-            self.phase[point_index] = Some(transfer.arg().to_degrees());
-            let coherence = if measurement_sum > 0.0 { (cross_sum.norm_sqr() / (reference_sum * measurement_sum)).min(1.0) } else { 0.0 };
-            self.coherence_at_points[point_index] = Some(coherence);
-            if (100.0..=10_000.0).contains(&frequency) {
-                coherence_sum += coherence;
-                coherence_count += 1;
-            }
-        }
-        self.coherence_mean = if coherence_count > 0 { Some(coherence_sum / coherence_count as f64) } else { None };
-        // the impulse response: H in every bin (nothing where the reference had nothing), back to time
-        for bin in 0..=FRAME / 2 {
-            let transfer = if self.reference_power[bin] > top * 1e-10 && top > 0.0 { self.cross_spectrum[bin] / self.reference_power[bin] } else { Complex64::default() };
-            self.reference_spectrum[bin] = transfer;
-            if bin > 0 && bin < FRAME / 2 {
-                self.reference_spectrum[FRAME - bin] = transfer.conj();
-            }
-        }
-        plan.frame_inverse.process_with_scratch(&mut self.reference_spectrum, &mut plan.scratch);
-        for sample_index in 0..IMPULSE_RESPONSE_LENGTH {
-            self.impulse_response[sample_index] = self.reference_spectrum[(sample_index + FRAME - IMPULSE_RESPONSE_BEFORE) % FRAME].re / FRAME as f64;
-        }
+        plan.frame_forward.process_with_scratch(&mut plan.reference_spectrum, &mut plan.scratch);
+        plan.frame_forward.process_with_scratch(&mut plan.measurement_spectrum, &mut plan.scratch);
+        self.averages.add(&plan.reference_spectrum, &plan.measurement_spectrum, self.average_seconds, self.rate);
+        self.readings.update(&self.averages, self.finder.delay_fraction, self.rate, plan);
     }
 
     /// The delay found, in samples (with its fraction; negative: the measurement is ahead). Why: the tests.
     pub fn delay_samples(&self) -> Option<f64> {
-        self.found.then_some(self.signed)
+        self.finder.found.then_some(self.finder.signed)
     }
 
     /// The magnitude (decibels), phase (degrees) and coherence at point `point_index`. Why: the tests.
     pub fn at(&self, point_index: usize) -> (Option<f64>, Option<f64>, Option<f64>) {
-        (self.magnitude[point_index], self.phase[point_index], self.coherence_at_points[point_index])
+        (self.readings.magnitude[point_index], self.readings.phase[point_index], self.readings.coherence_at_points[point_index])
     }
 
     /// The impulse response shown (`IMPULSE_RESPONSE_BEFORE` samples before the delay). Why: the tests.
     pub fn impulse(&self) -> &[f64] {
-        &self.impulse_response
+        &self.readings.impulse_response
     }
 
     /// The mean coherence, 100 hertz … 10 kilohertz. Why: the tests and the face's screen.
     pub fn coherence(&self) -> Option<f64> {
-        self.coherence_mean
+        self.readings.coherence_mean
     }
 
     /// The controls as JSON (JavaScript Object Notation). Why: the face and the API (Application Programming Interface)
@@ -478,25 +309,20 @@ impl CM15 {
     /// The keys are the face's wire names.
     pub fn meters(&self) -> Value {
         let rounded = |reading: Option<f64>, steps: f64| reading.map_or(Value::Null, |value| json!((value * steps).round() / steps));
-        let milliseconds = self.found.then(|| self.signed * 1000.0 / self.rate.max(1) as f64);
+        let milliseconds = self.finder.found.then(|| self.finder.signed * 1000.0 / self.rate.max(1) as f64);
         json!({
             "lamp": self.run,
-            "found": self.found,
+            "found": self.finder.found,
             "delay_ms": rounded(milliseconds, 100.0),
-            "delay_samples": rounded(self.found.then_some(self.signed), 100.0),
-            "coh_mean": rounded(self.coherence_mean, 100.0),
-            "frames": self.frames,
-            "mag": self.magnitude.iter().map(|reading| rounded(*reading, 10.0)).collect::<Vec<_>>(),
-            "phase": self.phase.iter().map(|reading| rounded(*reading, 1.0)).collect::<Vec<_>>(),
-            "coh": self.coherence_at_points.iter().map(|reading| rounded(*reading, 100.0)).collect::<Vec<_>>(),
-            "ir": if self.frames > 0 { json!(self.impulse_response.iter().map(|sample| (sample * 1000.0).round() / 1000.0).collect::<Vec<_>>()) } else { json!([]) },
+            "delay_samples": rounded(self.delay_samples(), 100.0),
+            "coh_mean": rounded(self.readings.coherence_mean, 100.0),
+            "frames": self.averages.frames,
+            "mag": self.readings.magnitude.iter().map(|reading| rounded(*reading, 10.0)).collect::<Vec<_>>(),
+            "phase": self.readings.phase.iter().map(|reading| rounded(*reading, 1.0)).collect::<Vec<_>>(),
+            "coh": self.readings.coherence_at_points.iter().map(|reading| rounded(*reading, 100.0)).collect::<Vec<_>>(),
+            "ir": if self.averages.frames > 0 { json!(self.readings.impulse_response.iter().map(|sample| (sample * 1000.0).round() / 1000.0).collect::<Vec<_>>()) } else { json!([]) },
         })
     }
-}
-
-/// Puts the plan back. Why: `find` and `frame` take it out to borrow it beside the buffers.
-fn plan_back(analyser: &mut CM15, plan: Plan) {
-    analyser.plan = Some(plan);
 }
 
 /// Why: a number setting, checked against the panel's range.
