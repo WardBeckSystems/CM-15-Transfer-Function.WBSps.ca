@@ -1,0 +1,254 @@
+{
+  "format": 1,
+  "devices": [
+    {
+      "device": "CM-15",
+      "title": "Transfer Function Analyser",
+      "plugin": "racks",
+      "source": [
+        "rust/src/lib.rs"
+      ],
+      "blocks": [
+        {
+          "id": "input",
+          "label": "INPUT",
+          "role": "input",
+          "does": "Planar audio of the flow, processed in place"
+        },
+        {
+          "id": "chain_on",
+          "label": "CHAIN ON",
+          "role": "switch",
+          "does": "Insert off in the chain: the whole insert is bypassed, pre and post stage included",
+          "parameters": [
+            "racks/cm-15/on"
+          ]
+        },
+        {
+          "id": "pre_gain",
+          "label": "PRE GAIN",
+          "role": "gain",
+          "does": "Host pre stage (Ward-Beck-Plugin-Core): -20 to +40 dB",
+          "parameters": [
+            "racks/cm-15/pre_gain_db"
+          ]
+        },
+        {
+          "id": "drive_in",
+          "label": "DRIVE IN",
+          "role": "dynamics",
+          "does": "Soft clip tanh(k x) / tanh(k), k = drive % / 10; none at 0 %",
+          "parameters": [
+            "racks/cm-15/pre_drive"
+          ]
+        },
+        {
+          "id": "measurement",
+          "label": "MEASUREMENT",
+          "role": "processor",
+          "does": "The flow received, channel CH (1 to 64); the audio passes unchanged",
+          "parameters": [
+            "racks/cm-15/ch"
+          ]
+        },
+        {
+          "id": "key",
+          "label": "REFERENCE KEY",
+          "role": "input",
+          "does": "KEY flow, same channel CH. No KEY: the measurement against itself"
+        },
+        {
+          "id": "run",
+          "label": "RUN",
+          "role": "switch",
+          "does": "Out: the readings freeze",
+          "parameters": [
+            "racks/cm-15/insert"
+          ]
+        },
+        {
+          "id": "finder",
+          "label": "DELAY FINDER",
+          "role": "detector",
+          "does": "AUTO: phase transform cross-correlation of 32768 samples; peak from -1024 to +16384 samples, between samples by parabola",
+          "parameters": [
+            "racks/cm-15/auto"
+          ]
+        },
+        {
+          "id": "delay",
+          "label": "REFERENCE DELAY",
+          "role": "delay",
+          "does": "Delays the reference by the whole samples found (0 or more); a new delay restarts the averages"
+        },
+        {
+          "id": "frames",
+          "label": "FFT FRAMES",
+          "role": "processor",
+          "does": "16384 point Hann frames, half overlapped"
+        },
+        {
+          "id": "averages",
+          "label": "SPECTRA AVERAGE",
+          "role": "detector",
+          "does": "Sxx, Syy, Sxy averaged over AVG (0.5 to 30 s)",
+          "parameters": [
+            "racks/cm-15/avg_s"
+          ]
+        },
+        {
+          "id": "reset",
+          "label": "RESET",
+          "role": "control",
+          "does": "Starts the finder and the averages again",
+          "parameters": [
+            "racks/cm-15/reset"
+          ]
+        },
+        {
+          "id": "transfer",
+          "label": "H AND COHERENCE",
+          "role": "processor",
+          "does": "H = Sxy / Sxx and coherence at 120 points 1/12 octave apart (19.8 Hz to 19 kHz)"
+        },
+        {
+          "id": "impulse",
+          "label": "IMPULSE RESPONSE",
+          "role": "processor",
+          "does": "Inverse FFT of H: 16 samples before the delay to 112 after"
+        },
+        {
+          "id": "display",
+          "label": "CURVES",
+          "role": "meter",
+          "does": "VIEW: magnitude, phase and coherence, or impulse response; delay in ms",
+          "parameters": [
+            "racks/cm-15/view"
+          ]
+        },
+        {
+          "id": "drive_out",
+          "label": "DRIVE OUT",
+          "role": "dynamics",
+          "does": "The same soft clip after the module",
+          "parameters": [
+            "racks/cm-15/out_drive"
+          ]
+        },
+        {
+          "id": "trim_out",
+          "label": "OUTPUT TRIM",
+          "role": "gain",
+          "does": "Host post stage: -20 to +20 dB",
+          "parameters": [
+            "racks/cm-15/out_db"
+          ]
+        },
+        {
+          "id": "output",
+          "label": "OUTPUT",
+          "role": "output",
+          "does": "The flow after the insert"
+        }
+      ],
+      "connections": [
+        [
+          "input",
+          "chain_on"
+        ],
+        [
+          "chain_on",
+          "pre_gain"
+        ],
+        [
+          "pre_gain",
+          "drive_in"
+        ],
+        [
+          "frames",
+          "averages"
+        ],
+        [
+          "averages",
+          "transfer"
+        ],
+        [
+          "transfer",
+          "display"
+        ],
+        [
+          "averages",
+          "impulse"
+        ],
+        [
+          "impulse",
+          "display"
+        ],
+        [
+          "key",
+          "delay"
+        ],
+        [
+          "key",
+          "finder"
+        ],
+        [
+          "finder",
+          "delay",
+          "control"
+        ],
+        [
+          "finder",
+          "display",
+          "control"
+        ],
+        [
+          "reset",
+          "finder",
+          "control"
+        ],
+        [
+          "reset",
+          "averages",
+          "control"
+        ],
+        [
+          "drive_out",
+          "trim_out"
+        ],
+        [
+          "trim_out",
+          "output"
+        ],
+        [
+          "chain_on",
+          "output"
+        ],
+        [
+          "drive_in",
+          "measurement"
+        ],
+        [
+          "measurement",
+          "drive_out"
+        ],
+        [
+          "measurement",
+          "run"
+        ],
+        [
+          "run",
+          "frames"
+        ],
+        [
+          "run",
+          "finder"
+        ],
+        [
+          "delay",
+          "frames"
+        ]
+      ]
+    }
+  ]
+}

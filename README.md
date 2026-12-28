@@ -1,5 +1,59 @@
 # CM-15 Transfer Function Analyser
 
+<!-- made:blocks -->
+## Block diagrams
+
+Solid lines: audio or data. Dotted lines: side chain or control. What each block does: [BLOCKS.md](BLOCKS.md).
+
+### CM-15 Transfer Function Analyser
+
+```mermaid
+flowchart LR
+    CM_15__input(["INPUT"])
+    CM_15__chain_on{{"CHAIN ON"}}
+    CM_15__pre_gain[/"PRE GAIN"\]
+    CM_15__drive_in["DRIVE IN"]
+    CM_15__measurement["MEASUREMENT"]
+    CM_15__key(["REFERENCE KEY"])
+    CM_15__run{{"RUN"}}
+    CM_15__finder>"DELAY FINDER"]
+    CM_15__delay["REFERENCE DELAY"]
+    CM_15__frames["FFT FRAMES"]
+    CM_15__averages>"SPECTRA AVERAGE"]
+    CM_15__reset[["RESET"]]
+    CM_15__transfer["H AND COHERENCE"]
+    CM_15__impulse["IMPULSE RESPONSE"]
+    CM_15__display>"CURVES"]
+    CM_15__drive_out["DRIVE OUT"]
+    CM_15__trim_out[/"OUTPUT TRIM"\]
+    CM_15__output(["OUTPUT"])
+    CM_15__input --> CM_15__chain_on
+    CM_15__chain_on --> CM_15__pre_gain
+    CM_15__pre_gain --> CM_15__drive_in
+    CM_15__frames --> CM_15__averages
+    CM_15__averages --> CM_15__transfer
+    CM_15__transfer --> CM_15__display
+    CM_15__averages --> CM_15__impulse
+    CM_15__impulse --> CM_15__display
+    CM_15__key --> CM_15__delay
+    CM_15__key --> CM_15__finder
+    CM_15__finder -.-> CM_15__delay
+    CM_15__finder -.-> CM_15__display
+    CM_15__reset -.-> CM_15__finder
+    CM_15__reset -.-> CM_15__averages
+    CM_15__drive_out --> CM_15__trim_out
+    CM_15__trim_out --> CM_15__output
+    CM_15__chain_on --> CM_15__output
+    CM_15__drive_in --> CM_15__measurement
+    CM_15__measurement --> CM_15__drive_out
+    CM_15__measurement --> CM_15__run
+    CM_15__run --> CM_15__frames
+    CM_15__run --> CM_15__finder
+    CM_15__delay --> CM_15__frames
+```
+
+<!-- /made:blocks -->
+
 <!-- made:top -->
 | Module | What it does | Live module | Archive document | Core code |
 |---|---|---|---|---|

@@ -30,7 +30,8 @@
       "resources": [
         "ResourceList",
         "DeviceInfo",
-        "State"
+        "State",
+        "X-Blocks"
       ],
       "parameters": [
         {
@@ -104,6 +105,255 @@
           "max": 1.0,
           "step": 1.0,
           "unit": ""
+        }
+      ],
+      "blocks": [
+        {
+          "name": "CM-15/input",
+          "label": "INPUT",
+          "role": "input",
+          "parameters": []
+        },
+        {
+          "name": "CM-15/chain_on",
+          "label": "CHAIN ON",
+          "role": "switch",
+          "parameters": [
+            "racks/cm-15/on"
+          ]
+        },
+        {
+          "name": "CM-15/pre_gain",
+          "label": "PRE GAIN",
+          "role": "gain",
+          "parameters": [
+            "racks/cm-15/pre_gain_db"
+          ]
+        },
+        {
+          "name": "CM-15/drive_in",
+          "label": "DRIVE IN",
+          "role": "dynamics",
+          "parameters": [
+            "racks/cm-15/pre_drive"
+          ]
+        },
+        {
+          "name": "CM-15/measurement",
+          "label": "MEASUREMENT",
+          "role": "processor",
+          "parameters": [
+            "racks/cm-15/ch"
+          ]
+        },
+        {
+          "name": "CM-15/key",
+          "label": "REFERENCE KEY",
+          "role": "input",
+          "parameters": []
+        },
+        {
+          "name": "CM-15/run",
+          "label": "RUN",
+          "role": "switch",
+          "parameters": [
+            "racks/cm-15/insert"
+          ]
+        },
+        {
+          "name": "CM-15/finder",
+          "label": "DELAY FINDER",
+          "role": "detector",
+          "parameters": [
+            "racks/cm-15/auto"
+          ]
+        },
+        {
+          "name": "CM-15/delay",
+          "label": "REFERENCE DELAY",
+          "role": "delay",
+          "parameters": []
+        },
+        {
+          "name": "CM-15/frames",
+          "label": "FFT FRAMES",
+          "role": "processor",
+          "parameters": []
+        },
+        {
+          "name": "CM-15/averages",
+          "label": "SPECTRA AVERAGE",
+          "role": "detector",
+          "parameters": [
+            "racks/cm-15/avg_s"
+          ]
+        },
+        {
+          "name": "CM-15/reset",
+          "label": "RESET",
+          "role": "control",
+          "parameters": [
+            "racks/cm-15/reset"
+          ]
+        },
+        {
+          "name": "CM-15/transfer",
+          "label": "H AND COHERENCE",
+          "role": "processor",
+          "parameters": []
+        },
+        {
+          "name": "CM-15/impulse",
+          "label": "IMPULSE RESPONSE",
+          "role": "processor",
+          "parameters": []
+        },
+        {
+          "name": "CM-15/display",
+          "label": "CURVES",
+          "role": "meter",
+          "parameters": [
+            "racks/cm-15/view"
+          ]
+        },
+        {
+          "name": "CM-15/drive_out",
+          "label": "DRIVE OUT",
+          "role": "dynamics",
+          "parameters": [
+            "racks/cm-15/out_drive"
+          ]
+        },
+        {
+          "name": "CM-15/trim_out",
+          "label": "OUTPUT TRIM",
+          "role": "gain",
+          "parameters": [
+            "racks/cm-15/out_db"
+          ]
+        },
+        {
+          "name": "CM-15/output",
+          "label": "OUTPUT",
+          "role": "output",
+          "parameters": []
+        }
+      ],
+      "connections": [
+        {
+          "source": "CM-15/input",
+          "destination": "CM-15/chain_on",
+          "control": false
+        },
+        {
+          "source": "CM-15/chain_on",
+          "destination": "CM-15/pre_gain",
+          "control": false
+        },
+        {
+          "source": "CM-15/pre_gain",
+          "destination": "CM-15/drive_in",
+          "control": false
+        },
+        {
+          "source": "CM-15/frames",
+          "destination": "CM-15/averages",
+          "control": false
+        },
+        {
+          "source": "CM-15/averages",
+          "destination": "CM-15/transfer",
+          "control": false
+        },
+        {
+          "source": "CM-15/transfer",
+          "destination": "CM-15/display",
+          "control": false
+        },
+        {
+          "source": "CM-15/averages",
+          "destination": "CM-15/impulse",
+          "control": false
+        },
+        {
+          "source": "CM-15/impulse",
+          "destination": "CM-15/display",
+          "control": false
+        },
+        {
+          "source": "CM-15/key",
+          "destination": "CM-15/delay",
+          "control": false
+        },
+        {
+          "source": "CM-15/key",
+          "destination": "CM-15/finder",
+          "control": false
+        },
+        {
+          "source": "CM-15/finder",
+          "destination": "CM-15/delay",
+          "control": true
+        },
+        {
+          "source": "CM-15/finder",
+          "destination": "CM-15/display",
+          "control": true
+        },
+        {
+          "source": "CM-15/reset",
+          "destination": "CM-15/finder",
+          "control": true
+        },
+        {
+          "source": "CM-15/reset",
+          "destination": "CM-15/averages",
+          "control": true
+        },
+        {
+          "source": "CM-15/drive_out",
+          "destination": "CM-15/trim_out",
+          "control": false
+        },
+        {
+          "source": "CM-15/trim_out",
+          "destination": "CM-15/output",
+          "control": false
+        },
+        {
+          "source": "CM-15/chain_on",
+          "destination": "CM-15/output",
+          "control": false
+        },
+        {
+          "source": "CM-15/drive_in",
+          "destination": "CM-15/measurement",
+          "control": false
+        },
+        {
+          "source": "CM-15/measurement",
+          "destination": "CM-15/drive_out",
+          "control": false
+        },
+        {
+          "source": "CM-15/measurement",
+          "destination": "CM-15/run",
+          "control": false
+        },
+        {
+          "source": "CM-15/run",
+          "destination": "CM-15/frames",
+          "control": false
+        },
+        {
+          "source": "CM-15/run",
+          "destination": "CM-15/finder",
+          "control": false
+        },
+        {
+          "source": "CM-15/delay",
+          "destination": "CM-15/frames",
+          "control": false
         }
       ]
     }
