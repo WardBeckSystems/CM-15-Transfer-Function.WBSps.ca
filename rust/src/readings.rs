@@ -2,7 +2,7 @@
 //! The readings from the averages: the curves at the points, the mean coherence, the impulse response.
 
 use crate::averages::Averages;
-use crate::{points, Plan, FRAME, IMPULSE_RESPONSE_BEFORE, IMPULSE_RESPONSE_LENGTH, POINTS};
+use crate::{point_frequency, Plan, FRAME, IMPULSE_RESPONSE_BEFORE, IMPULSE_RESPONSE_LENGTH, POINTS};
 use rustfft::num_complex::Complex64;
 use std::f64::consts::PI;
 
@@ -44,7 +44,7 @@ impl Readings {
         let (mut coherence_sum, mut coherence_count) = (0.0, 0);
         // the fraction of a sample left of the delay, out of the phase
         let turn = |bin: usize, fraction: f64| Complex64::from_polar(1.0, 2.0 * PI * bin as f64 * fraction / FRAME as f64);
-        for (point_index, frequency) in points().into_iter().enumerate() {
+        for (point_index, frequency) in (0..POINTS).map(point_frequency).enumerate() {
             let (low, high) = (frequency * 2f64.powf(-1.0 / 24.0) / bin_width, frequency * 2f64.powf(1.0 / 24.0) / bin_width);
             let (mut first_bin, mut last_bin) = (low.ceil() as usize, (high.floor() as usize).min(FRAME / 2));
             if first_bin > last_bin {

@@ -66,7 +66,12 @@ pub const CHANNEL_RANGE: (f32, f32) = (1.0, 64.0);
 
 /// Gives the frequencies of the points (hertz). Why: the face draws its axis from the same law.
 pub fn points() -> Vec<f64> {
-    (0..POINTS).map(|point_index| 1000.0 * 2f64.powf((point_index as f64 - POINT_1_KILOHERTZ as f64) / 12.0)).collect()
+    (0..POINTS).map(point_frequency).collect()
+}
+
+/// Gives the frequency of one point (hertz). Why: the readings take it point by point, with no allocation.
+fn point_frequency(point_index: usize) -> f64 {
+    1000.0 * 2f64.powf((point_index as f64 - POINT_1_KILOHERTZ as f64) / 12.0)
 }
 
 /// The FFTs (Fast Fourier Transforms) and the window. Why: planned once.
@@ -554,5 +559,117 @@ mod tests {
         assert!(analyser.set(json!({"view": 2}).as_object().unwrap()).is_err());
         assert!(analyser.set(json!({"gain": 1}).as_object().unwrap()).is_err());
         assert_eq!(analyser.settings()["avg_s"], json!(3.0));
+    }
+
+    /// Feeds `analyser` in 256-frame blocks without comparing the audio. Why: the restart tests only read the meters.
+    fn feed(analyser: &mut CM15, sample_rate: u32, reference: &[f32], measurement: &[f32]) {
+        let mut through = measurement.to_vec();
+        for (block_index, block) in through.chunks_mut(256).enumerate() {
+            let key = &reference[block_index * 256..block_index * 256 + block.len()];
+            analyser.process_keyed(sample_rate, &mut [block], &[key]);
+        }
+    }
+
+    fn controls(analyser: &mut CM15, wanted: Value) {
+        analyser.set(wanted.as_object().unwrap()).unwrap();
+    }
+
+    /// Every reading is gone: no delay, no frame, nothing at any point.
+    fn assert_emptied(analyser: &CM15) {
+        assert_eq!(analyser.delay_samples(), None);
+        assert_eq!(analyser.meters()["frames"], json!(0));
+        assert_eq!(analyser.coherence(), None);
+        for point_index in 0..POINTS {
+            assert_eq!(analyser.at(point_index), (None, None, None), "point {point_index}");
+        }
+        assert!(analyser.impulse().iter().all(|sample| *sample == 0.0));
+    }
+
+    /// RESET empties the readings and the rings: the next frame waits for a whole new frame of samples.
+    #[test]
+    fn reset_empties_the_readings_and_the_rings() {
+        let source = pink(2.0, 41);
+        let mut analyser = CM15::new();
+        feed(&mut analyser, RATE, &source, &source);
+        assert!(analyser.at(POINT_1_KILOHERTZ).0.is_some());
+        controls(&mut analyser, json!({"reset": true}));
+        assert_emptied(&analyser);
+        feed(&mut analyser, RATE, &source[..FRAME - 256], &source[..FRAME - 256]);
+        assert_eq!(analyser.meters()["frames"], json!(0), "a frame made of samples from before RESET");
+        feed(&mut analyser, RATE, &source[..256], &source[..256]);
+        assert_eq!(analyser.meters()["frames"], json!(1));
+    }
+
+    /// RESET starts the finder's average again: the first run after it counts in full. After a run at 300 samples and a
+    /// quieter one (0.7 of the power) at 900, the first still leads (0.5 against 0.35; 0.25 against 0.35 if the count of
+    /// runs were kept).
+    #[test]
+    fn reset_starts_the_finder_average_again() {
+        let source = pink(2.0, 42);
+        let mut analyser = CM15::new();
+        feed(&mut analyser, RATE, &source, &source);
+        controls(&mut analyser, json!({"reset": true}));
+        let level = |sample_index: usize| if sample_index < FIND { 1.0 } else { 0.7f32.sqrt() };
+        let reference: Vec<f32> = (0..2 * FIND).map(|sample_index| source[sample_index] * level(sample_index)).collect();
+        let (early, late) = (delayed(&source, 300), delayed(&source, 900));
+        let measurement: Vec<f32> =
+            (0..2 * FIND).map(|sample_index| level(sample_index) * if sample_index < FIND { early[sample_index] } else { late[sample_index] }).collect();
+        feed(&mut analyser, RATE, &reference, &measurement);
+        let delay = analyser.delay_samples().expect("a delay found");
+        assert!((delay - 300.0).abs() < 0.5, "{delay}");
+    }
+
+    /// The measurement ahead of the reference: the finder looks at negative delays too.
+    #[test]
+    fn measurement_ahead_reads_a_negative_delay() {
+        let source = pink(3.0, 43);
+        let mut analyser = CM15::new();
+        feed(&mut analyser, RATE, &delayed(&source, 200), &source);
+        let delay = analyser.delay_samples().expect("a delay found");
+        assert!((delay + 200.0).abs() < 0.05, "{delay}");
+    }
+
+    /// Unrelated sources: with AUTO on, no peak stands out, so no delay is reported.
+    #[test]
+    fn unrelated_sources_find_no_delay() {
+        let mut analyser = CM15::new();
+        feed(&mut analyser, RATE, &pink(4.0, 44), &pink(4.0, 45));
+        assert_eq!(analyser.delay_samples(), None);
+    }
+
+    /// Another `CH` starts again and then reads that channel: channel 1 is unity, channel 2 is half as loud.
+    #[test]
+    fn channel_change_starts_again_on_the_new_channel() {
+        let source = pink(2.0, 46);
+        let half: Vec<f32> = source.iter().map(|sample| 0.5 * sample).collect();
+        let feed_both = |analyser: &mut CM15| {
+            let (mut first, mut second) = (source.clone(), half.clone());
+            for (block_index, (first_block, second_block)) in first.chunks_mut(256).zip(second.chunks_mut(256)).enumerate() {
+                let key = &source[block_index * 256..block_index * 256 + first_block.len()];
+                analyser.process_keyed(RATE, &mut [first_block, second_block], &[key, key]);
+            }
+        };
+        let mut analyser = CM15::new();
+        feed_both(&mut analyser);
+        assert!(analyser.at(POINT_1_KILOHERTZ).0.unwrap().abs() < 0.01);
+        controls(&mut analyser, json!({"ch": 2}));
+        assert_emptied(&analyser);
+        feed_both(&mut analyser);
+        let magnitude = analyser.at(POINT_1_KILOHERTZ).0.unwrap();
+        assert!((magnitude + 6.02).abs() < 0.05, "{magnitude}");
+    }
+
+    /// Another sample rate starts again, and the delay in milliseconds follows the new rate.
+    #[test]
+    fn sample_rate_change_starts_again() {
+        let source = pink(3.0, 47);
+        let measurement = delayed(&source, 480);
+        let mut analyser = CM15::new();
+        feed(&mut analyser, RATE, &source, &measurement);
+        assert_eq!(analyser.meters()["delay_ms"], json!(10.0));
+        feed(&mut analyser, 2 * RATE, &source[..256], &measurement[..256]);
+        assert_emptied(&analyser);
+        feed(&mut analyser, 2 * RATE, &source, &measurement);
+        assert_eq!(analyser.meters()["delay_ms"], json!(5.0));
     }
 }

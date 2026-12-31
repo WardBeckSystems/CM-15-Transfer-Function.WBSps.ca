@@ -46,3 +46,21 @@ impl Averages {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Until the `AVG` time is reached, the average is the plain mean of the frames taken in.
+    #[test]
+    fn first_frames_are_a_plain_mean() {
+        let mut averages = Averages::allocated();
+        for level in [1.0, 2.0, 3.0] {
+            let spectrum = vec![Complex64::new(level, 0.0); FRAME / 2 + 1];
+            averages.add(&spectrum, &spectrum, 30.0, 48_000);
+        }
+        let mean_power = (1.0 + 4.0 + 9.0) / 3.0;
+        assert!((averages.reference_power[100] - mean_power).abs() < 1e-9, "{}", averages.reference_power[100]);
+        assert!((averages.cross_spectrum[100].re - mean_power).abs() < 1e-9);
+    }
+}
