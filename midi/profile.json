@@ -30,16 +30,45 @@
       "resources": [
         "ResourceList",
         "DeviceInfo",
-        "State",
+        "X-State",
+        "X-ParameterList",
+        "X-Blocks",
         "X-Blocks"
       ],
       "parameters": [
         {
+          "path": "inputs/racks/cm-N-read-N/source",
+          "group": "input",
+          "kind": "text"
+        },
+        {
+          "path": "inputs/racks/cm-N-read-N/state",
+          "group": "input",
+          "kind": "enum",
+          "options": [
+            "null",
+            "connected",
+            "silent",
+            "active"
+          ]
+        },
+        {
+          "path": "inputs/racks/cm-N-read-N/level_db",
+          "group": "input",
+          "kind": "number",
+          "min": -120.0,
+          "max": 24.0,
+          "step": 1.0,
+          "unit": "dB"
+        },
+        {
           "path": "racks/cm/auto",
+          "group": "parameter",
           "kind": "bool"
         },
         {
           "path": "racks/cm/avg_s",
+          "group": "parameter",
           "kind": "number",
           "min": 0.5,
           "max": 30.0,
@@ -48,6 +77,7 @@
         },
         {
           "path": "racks/cm/ch",
+          "group": "parameter",
           "kind": "number",
           "min": 1.0,
           "max": 64.0,
@@ -56,14 +86,17 @@
         },
         {
           "path": "racks/cm/insert",
+          "group": "parameter",
           "kind": "bool"
         },
         {
           "path": "racks/cm/on",
+          "group": "parameter",
           "kind": "bool"
         },
         {
           "path": "racks/cm/out_db",
+          "group": "parameter",
           "kind": "number",
           "min": -20.0,
           "max": 20.0,
@@ -72,6 +105,7 @@
         },
         {
           "path": "racks/cm/out_drive",
+          "group": "parameter",
           "kind": "number",
           "min": 0.0,
           "max": 100.0,
@@ -80,6 +114,7 @@
         },
         {
           "path": "racks/cm/pre_drive",
+          "group": "parameter",
           "kind": "number",
           "min": 0.0,
           "max": 100.0,
@@ -88,6 +123,7 @@
         },
         {
           "path": "racks/cm/pre_gain_db",
+          "group": "parameter",
           "kind": "number",
           "min": -20.0,
           "max": 40.0,
@@ -96,10 +132,12 @@
         },
         {
           "path": "racks/cm/reset",
+          "group": "parameter",
           "kind": "action"
         },
         {
           "path": "racks/cm/view",
+          "group": "parameter",
           "kind": "number",
           "min": 0.0,
           "max": 1.0,
