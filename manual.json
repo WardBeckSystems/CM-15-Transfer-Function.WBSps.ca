@@ -1,0 +1,146 @@
+{
+  "modules": [
+    {
+      "model": "CM-15",
+      "name": "Transfer Function Analyser",
+      "purpose": "The CM-15 compares what goes into a path with what comes out of it. Use it to find the delay of a loudspeaker or a line, and to see how the path changes the sound.",
+      "works": "The Audio Tap runs the CM-15 on two flows. KEY is the reference: what goes in. RECEIVER is the measurement: what comes out. The module first finds the delay between them. Then it shows the change of level and of phase for each frequency. It works with the programme itself, so you need no test tone. The sound of RECEIVER goes through without a change.",
+      "controls": [
+        {
+          "name": "RECEIVER",
+          "where": "In the drawer under the bottom screw",
+          "does": "Selects the output of the path, such as a microphone in front of the loudspeaker."
+        },
+        {
+          "name": "KEY",
+          "where": "In the drawer under the bottom screw",
+          "does": "Selects the input of the path, such as the mix that feeds the loudspeaker."
+        },
+        {
+          "name": "Delay screen",
+          "does": "Shows the delay in ms and how far sound goes in that time, in metres. It shows FINDING while it looks for the delay.",
+          "match": [
+            "[data-ir-screen=\"delay\"]"
+          ]
+        },
+        {
+          "name": "COH screen",
+          "does": "Shows the mean coherence from 100 Hz to 10 kHz. 1 means that all of the output comes from the input.",
+          "match": [
+            "[data-ir-screen=\"coh\"]"
+          ]
+        },
+        {
+          "name": "Curves",
+          "does": "With TF: the level in white (±18 dB), the coherence dashed, and the phase in red below (±180°). With IR: the response over time.",
+          "match": [
+            ".tf-glass"
+          ]
+        },
+        {
+          "name": "TF and IR",
+          "does": "Select what the screen shows: TF is the transfer function, IR is the impulse response. It starts at TF.",
+          "match": [
+            "view"
+          ]
+        },
+        {
+          "name": "AUTO",
+          "does": "Lit: the module looks for the delay all the time. Out: it keeps the delay that it found. It starts lit.",
+          "match": [
+            "auto"
+          ]
+        },
+        {
+          "name": "AVG",
+          "does": "Sets the time of the average, from 0.5 to 30 s. It starts at 3 s.",
+          "match": [
+            "avg_s"
+          ]
+        },
+        {
+          "name": "CH",
+          "does": "Selects the channel of both flows, 1 to 64. It starts at 1.",
+          "match": [
+            "ch"
+          ]
+        },
+        {
+          "name": "RESET",
+          "does": "Starts the averages and the search for the delay again.",
+          "match": [
+            "reset"
+          ]
+        },
+        {
+          "name": "RUN lamp",
+          "does": "Lights while the module measures.",
+          "match": [
+            "[data-ir-lamp=\"lamp\"]"
+          ]
+        },
+        {
+          "name": "RUN",
+          "does": "Lit: the module measures. Out: the readings stay as they are.",
+          "match": [
+            "insert"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "find the delay for a second loudspeaker",
+          "steps": [
+            "Push the bottom screw to open the drawer.",
+            "Pick the mix that feeds the loudspeakers at KEY.",
+            "Pick the measurement microphone at RECEIVER, then push the screw again.",
+            "Turn the second loudspeaker off, play the programme and read the Delay screen.",
+            "Turn the first loudspeaker off and the second one on, push RESET and read again.",
+            "Subtract the smaller delay from the larger one."
+          ],
+          "result": "The difference is the delay to set for the nearer loudspeaker."
+        },
+        {
+          "title": "see how a path changes the sound",
+          "steps": [
+            "Pick the input of the path at KEY and its output at RECEIVER.",
+            "Push TF.",
+            "Turn AVG up until the Curves are steady.",
+            "Read the white curve where the coherence is high."
+          ],
+          "result": "A flat white line at 0 dB is a path that does not change the level."
+        },
+        {
+          "title": "keep a delay that is correct",
+          "steps": [
+            "Wait until the Delay screen shows a steady value.",
+            "Push AUTO so that its lamp goes out."
+          ],
+          "result": "The module keeps this delay, also when the programme stops."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "The Delay screen stays at FINDING.",
+          "cause": "The two flows do not have the same sound, or one is silent.",
+          "remedy": "Check KEY and RECEIVER, and play the programme."
+        },
+        {
+          "sign": "COH is low.",
+          "cause": "The microphone also hears noise, the room or other loudspeakers.",
+          "remedy": "Move the microphone nearer to the loudspeaker and turn AVG up."
+        },
+        {
+          "sign": "The delay is negative.",
+          "cause": "KEY and RECEIVER are the wrong way round, or the measurement is ahead.",
+          "remedy": "Change the two flows."
+        },
+        {
+          "sign": "The Curves do not move.",
+          "cause": "RUN is out.",
+          "remedy": "Push RUN until it lights."
+        }
+      ]
+    }
+  ]
+}

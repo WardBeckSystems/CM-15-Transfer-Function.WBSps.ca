@@ -74,6 +74,75 @@ From the DSP Modules Audit of 2026-12-13 (2026|59), item 2.14
 ([XTM.WBSps.ca#137](https://github.com/WardBeckSystems/XTM.WBSps.ca/issues/137)); it stands in the XTM's SCANALYZERS
 view, bucket 3 (ANALYZERS ▸ SCANALYZERS), beside two CM-14 Real-time Analysers.
 
+## Manual
+
+<!-- made:manual -->
+The same manual is in the console: put the pointer on the module and press **?**.
+
+### CM-15 Transfer Function Analyser
+
+#### What it is for
+
+The CM-15 compares what goes into a path with what comes out of it. Use it to find the delay of a loudspeaker or a line, and to see how the path changes the sound.
+
+#### How it works
+
+The Audio Tap runs the CM-15 on two flows. KEY is the reference: what goes in. RECEIVER is the measurement: what comes out. The module first finds the delay between them. Then it shows the change of level and of phase for each frequency. It works with the programme itself, so you need no test tone. The sound of RECEIVER goes through without a change.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **RECEIVER** | In the drawer under the bottom screw. Selects the output of the path, such as a microphone in front of the loudspeaker. |
+| 2 | **KEY** | In the drawer under the bottom screw. Selects the input of the path, such as the mix that feeds the loudspeaker. |
+| 3 | **Delay screen** | Shows the delay in ms and how far sound goes in that time, in metres. It shows FINDING while it looks for the delay. |
+| 4 | **COH screen** | Shows the mean coherence from 100 Hz to 10 kHz. 1 means that all of the output comes from the input. |
+| 5 | **Curves** | With TF: the level in white (±18 dB), the coherence dashed, and the phase in red below (±180°). With IR: the response over time. |
+| 6 | **TF and IR** | Select what the screen shows: TF is the transfer function, IR is the impulse response. It starts at TF. |
+| 7 | **AUTO** | Lit: the module looks for the delay all the time. Out: it keeps the delay that it found. It starts lit. |
+| 8 | **AVG** | Sets the time of the average, from 0.5 to 30 s. It starts at 3 s. |
+| 9 | **CH** | Selects the channel of both flows, 1 to 64. It starts at 1. |
+| 10 | **RESET** | Starts the averages and the search for the delay again. |
+| 11 | **RUN lamp** | Lights while the module measures. |
+| 12 | **RUN** | Lit: the module measures. Out: the readings stay as they are. |
+
+#### How to find the delay for a second loudspeaker
+
+1. Push the bottom screw to open the drawer.
+2. Pick the mix that feeds the loudspeakers at KEY.
+3. Pick the measurement microphone at RECEIVER, then push the screw again.
+4. Turn the second loudspeaker off, play the programme and read the Delay screen.
+5. Turn the first loudspeaker off and the second one on, push RESET and read again.
+6. Subtract the smaller delay from the larger one.
+
+**Result:** The difference is the delay to set for the nearer loudspeaker.
+
+#### How to see how a path changes the sound
+
+1. Pick the input of the path at KEY and its output at RECEIVER.
+2. Push TF.
+3. Turn AVG up until the Curves are steady.
+4. Read the white curve where the coherence is high.
+
+**Result:** A flat white line at 0 dB is a path that does not change the level.
+
+#### How to keep a delay that is correct
+
+1. Wait until the Delay screen shows a steady value.
+2. Push AUTO so that its lamp goes out.
+
+**Result:** The module keeps this delay, also when the programme stops.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| The Delay screen stays at FINDING. | The two flows do not have the same sound, or one is silent. | Check KEY and RECEIVER, and play the programme. |
+| COH is low. | The microphone also hears noise, the room or other loudspeakers. | Move the microphone nearer to the loudspeaker and turn AVG up. |
+| The delay is negative. | KEY and RECEIVER are the wrong way round, or the measurement is ahead. | Change the two flows. |
+| The Curves do not move. | RUN is out. | Push RUN until it lights. |
+<!-- /made:manual -->
+
 ## Front
 
 <!-- made:front -->
